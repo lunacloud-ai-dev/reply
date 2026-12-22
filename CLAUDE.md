@@ -8,7 +8,7 @@ mybot drafts email and Teams replies in each user's own style. The user reviews 
 
 ## Current state
 
-- Nothing is built yet. Next: milestone 1 (spec section 12).
+- Milestone 1 (config, folders, profile format) is built and waiting for review. Next, after approval: milestone 2 (spec section 12).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 
@@ -50,7 +50,14 @@ mybot drafts email and Teams replies in each user's own style. The user reviews 
 
 ## Commands
 
-None yet. Milestone 1 adds the test, lint and type-check commands here. Use `unittest`, `ruff` and `mypy`, as in PromptSuite.
+```sh
+python -m pip install -e ".[dev]"          # once, in a virtual environment
+python -m unittest discover -s tests       # tests
+ruff check . && ruff format --check .      # lint
+mypy                                       # types
+```
+
+GitHub Actions runs the same checks on every pull request, on Windows, macOS and Linux.
 
 ## Definition of done
 

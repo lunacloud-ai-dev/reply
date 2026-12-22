@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# "mybot" on PyPI belongs to someone else, so the package has its own name.
+# The import name and the command stay `python -m mybot`.
+name = "lunacloud-mybot"
+dynamic = ["version"]
+description = "Drafts email and Teams replies in your own style. You review and send every message."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "src/mybot/vendor/promptsuite/LICENSE"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6", "mypy>=1.10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"mybot.vendor.promptsuite" = ["LICENSE", "README.md"]
+
+[tool.setuptools.dynamic]
+version = { attr = "mybot.__version__" }
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src/mybot"]

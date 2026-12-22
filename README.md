@@ -2,7 +2,7 @@
 
 mybot drafts email and Teams replies in your own style, using your examples and sources. You review and send every message.
 
-**Status:** In design. Nothing is built yet, so there is nothing to install or run today.
+**Status:** Early development. Only the first part exists: the config, the folders and the profile format. mybot cannot mask text or draft replies yet, so it is not ready to use.
 
 > **Your responsibility**
 >
@@ -18,19 +18,30 @@ mybot drafts email and Teams replies in your own style, using your examples and 
 
 mybot will never send messages. Version 1 will have no Outlook or Teams connector; you will copy and paste.
 
-## How to install (planned)
+## How to install
 
-There is nothing to install yet. Cloning this repository gets you only the documents.
+There is no release yet. To try the first part, run this in a copy of this repository:
 
-> **Warning:** Do not run `pip install mybot`. That name on PyPI belongs to a different, unrelated package.
+```sh
+python -m pip install .
+python -m mybot init --tool claude-code --provider "Anthropic" --model "MODEL"
+python -m mybot profile check
+```
 
-The plan requires:
+- `init` creates `~/.mybot/`. Running it again changes only the settings you name and never overwrites a profile.
+- `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`. mybot does not work inside any of them yet.
+- If you move your profile folder, run `python -m mybot init --profile NEW_FOLDER`.
+- `profile check` lists what is missing. A new profile is always incomplete, because the setup questions come in milestone 5.
+
+> **Warning:** Do not run `pip install mybot`. That name on PyPI belongs to a different, unrelated package. This package is named `lunacloud-mybot` and is not on PyPI.
+
+The full plan requires:
 
 - Python 3.10 or later, on Windows, macOS or Linux
 - A separately installed Python package. It will use the standard library only, with Presidio as an optional extra.
 - A wrapper for your AI tool. The first tools will be Claude Code, Gemini CLI and GitHub Copilot in VS Code. A Microsoft 365 Copilot version is the last milestone.
 
-The final install command is not decided. It will be added here when it exists.
+The install command for the first release will be added here when it exists.
 
 ## How to use (planned)
 
@@ -88,13 +99,15 @@ Alex
 
 Alex then fills the gap, checks the reply and sends it.
 
-### Commands (planned)
+### Commands
 
-Every command will be written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
+`init` and `profile check` exist. The others are planned.
+
+Every command is written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
 | Command | Purpose | Who runs it |
 |---|---|---|
-| `init` | Create the config and folders | User or agent |
+| `init` | Create the config and folders, or change a setting | User or agent |
 | `consent grant` | Show the warning, require typed confirmation, log it | **User only** |
 | `consent check --tool T` | Check that consent is valid, or print the reason it is not | User or agent |
 | `consent revoke` | Log a withdrawal | **User only** |
@@ -114,7 +127,7 @@ Every command will be written `python -m mybot <command>`. Run the **user only**
 - **What your AI tool receives:** mybot itself will make no network calls at run time (assumption A5), but your AI tool will receive the masked text, your profile and your examples.
 - **Names can be missed:** the built-in rules will not find personal names. Turkish personal names are not reliably detected, so your own mask-word list matters most.
 - **Turkish suffixes:** mybot will list restored names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
-- **Log:** mybot will log metadata, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit.
+- **Log:** it will stay in `~/.mybot/log/`, even if you move your profile. mybot will log metadata, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit.
 - **No-Python mode:** if your company blocks Python, mybot will continue only after you explicitly confirm. Nothing will be masked, real names will reach the AI tool, and there will be no verifiable consent log and no activity log.
 - **Your own data reduction:** `mask --self-redacted` will skip detection if you have already reduced the data yourself. The consent check and the check before sending will still run.
 
@@ -135,9 +148,9 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap (planned)
 
-No milestone has started. Milestone 1 is next.
+Milestone 1 is built. Milestone 2 is next.
 
-1. Config, folders and profile schema
+1. Config, folders and profile schema (built)
 2. Consent and activity log
 3. Mask, check before sending, and restore
 4. Examples, learn, compact and wipe
