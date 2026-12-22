@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <script>try{const s=localStorage.getItem("mybot-theme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s}catch{}</script>
 <title>mybot: planned email and Teams reply drafts in your own style</title>
-<meta name="description" content="mybot drafts email and Teams replies in your own style, using your examples and sources. You review and send every message. In design. Nothing is built yet.">
+<meta name="description" content="mybot drafts email and Teams replies in your own style, using your examples and sources. You review and send every message. In early development and not ready to use.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <style>
 @layer reset, tokens, base, layout, components, utilities;
@@ -1669,7 +1669,7 @@
 <main class="page-main">
   <section class="hero" aria-labelledby="main-content">
     <div class="hero-copy">
-      <p class="status-pill"><span class="tag tag-planned">Planned</span> In design. Nothing is built yet, so there is nothing to install or run today.</p>
+      <p class="status-pill"><span class="tag tag-planned">Planned</span> In early development. Only the config, folders and profile format exist. mybot cannot mask text or draft replies yet.</p>
       <h1 id="main-content" tabindex="-1">Replies in your style.<br><span>You send them.</span></h1>
       <p class="lead">mybot drafts email and Teams replies in your own style, using your examples and sources. You review and send every message.</p>
       <div class="callout-warn notice">
@@ -1739,7 +1739,7 @@
             <p class="arch-link"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 18V2M4 6l4-4 4 4"/></svg> Asks for checks</p>
             <p class="arch-link"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 18V2M4 6l4-4 4 4"/></svg> Is read by the scripts</p>
             <p class="arch-node"><strong>Plugin (shared)</strong> Setup and draft prompts, one wrapper per AI tool. Replaced on update.</p>
-            <p class="arch-node"><strong>Profile folder (private)</strong> Tone, audiences, red lines, masked examples, your rules, consent log.</p>
+            <p class="arch-node"><strong>Profile folder (private)</strong> Tone, audiences, red lines, masked examples, your rules.</p>
             <p class="arch-link arch-second"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 18V2M4 6l4-4 4 4"/></svg> Points to the folder</p>
             <p class="arch-node arch-second"><strong>Config file</strong> <code>~/.mybot/<wbr>config.json</code></p>
           </div>
@@ -1815,7 +1815,7 @@
 
     <section id="install" tabindex="-1" class="doc-section install-section">
       <h2>Install <span class="tag tag-planned">Planned</span></h2>
-      <p><strong>There is nothing to install yet.</strong> The final install command is not decided.</p>
+      <p><strong>There is no release to install yet.</strong> The install command will appear here when there is one.</p>
       <div class="callout-warn"><p><strong>Do not run <code>pip install mybot</code>.</strong> That name on PyPI belongs to a different, unrelated package.</p></div>
       <h3>What the plan requires</h3>
       <ul>
@@ -1829,12 +1829,12 @@
 
     <section id="commands" tabindex="-1" class="doc-section">
       <h2>Commands <span class="tag tag-planned">Planned</span></h2>
-      <p>None of these commands exist yet. “You only” means that the AI tool must never run the command, either because it handles real names or because the decision is yours.</p>
+      <p>Only <code>init</code> and <code>profile check</code> exist so far, and they are not released yet. “You only” means that the AI tool must never run the command, either because it handles real names or because the decision is yours.</p>
       <div class="table-wrap" role="region" aria-label="Planned commands" tabindex="0">
         <table role="table" class="commands-table">
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">What it will do</th><th scope="col" role="columnheader">Who will run it</th></tr></thead>
           <tbody role="rowgroup">
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot init</code></th><td role="cell">Create the config and folders</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot init</code></th><td role="cell">Create the config and folders, or change a setting</td><td role="cell">You or the AI tool</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent grant</code></th><td role="cell">Show the warning, ask for typed confirmation and log it</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent check --tool T</code></th><td role="cell">Report whether your consent is valid</td><td role="cell">You or the AI tool</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent revoke</code></th><td role="cell">Log that you withdraw consent</td><td role="cell">You only</td></tr>
@@ -1866,16 +1866,16 @@
         <li><strong>If your company blocks Python, nothing can be masked.</strong> Real names would go to the AI provider, and there would be no log. mybot will ask for a clear yes first, and stop without one.</li>
       </ul>
       <h3>The activity log</h3>
-      <p>The log will record each approval and each time new data comes in: the type of source, the AI tool, the size, the number of masked items and your answer. It will never hold message text or names.</p>
+      <p>The log will stay in <code>~/.mybot/log/</code>, even if you move your profile. It will record each approval and each time new data comes in: the type of source, the AI tool, the size, the number of masked items and your answer. It will never hold message text or names.</p>
       <div class="callout-warn"><p>The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit.</p></div>
     </section>
 
     <section id="roadmap" tabindex="-1" class="doc-section">
       <h2>Roadmap</h2>
-      <p>No milestone has started. Milestone 1 is next. Work will stop for review after each one. There are no dates.</p>
+      <p>Milestone 1 is built. Milestone 2 is next. Work will stop for review after each one. There are no dates.</p>
       <ol class="roadmap" role="list">
-        <li class="roadmap-item"><h3>1. Config, folders and profile schema <span class="tag">Next, not started</span></h3><p>A moved profile will be found, and a missing or broken config will give a clear message.</p></li>
-        <li class="roadmap-item"><h3>2. Consent and activity log <span class="tag tag-planned">Planned</span></h3><p>Changes to log entries will be detected. A new tool, model or data source will need new consent.</p></li>
+        <li class="roadmap-item"><h3>1. Config, folders and profile schema <span class="tag">Built</span></h3><p>A moved profile is found, and a missing or broken config gives a clear message.</p></li>
+        <li class="roadmap-item"><h3>2. Consent and activity log <span class="tag">Next, not started</span></h3><p>Changes to log entries will be detected. A new tool, model or data source will need new consent.</p></li>
         <li class="roadmap-item"><h3>3. Mask, check before sending, restore <span class="tag tag-planned">Planned</span></h3><p>Nothing will reach the clipboard without a typed <code>yes</code>.</p></li>
         <li class="roadmap-item"><h3>4. Examples, learn, compact and wipe <span class="tag tag-planned">Planned</span></h3><p>Every way to add text will go through masking, and will stop if masking fails.</p></li>
         <li class="roadmap-item"><h3>5. Setup and draft skills in Claude Code <span class="tag tag-planned">Planned</span></h3><p>A new user will be able to go from install to a first draft.</p></li>
