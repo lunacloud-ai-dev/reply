@@ -3,6 +3,7 @@
 Layout inside the profile folder:
   examples/<audience>/<id>.md            a masked reply
   examples/<audience>/decision-<id>.md   a masked past decision, with the reasoning
+  examples/<audience>/unmasked-*.md      saved by the skills in no-Python mode, never masked
 
 The id is random, so a file name says nothing about the text.
 
@@ -30,7 +31,8 @@ NEAR_DUPLICATE = 0.85
 _TEMP = r"\.mybot-.*\.tmp"  # Left behind if a write was interrupted.
 _REPLY = r"[0-9a-f]{16}\.md"
 _DECISION = rf"decision-{_REPLY}"
-_EXAMPLE = rf"{_REPLY}|{_DECISION}"
+_UNMASKED = r"unmasked-(?:decision-)?[0-9]+\.md"
+_EXAMPLE = rf"{_REPLY}|{_DECISION}|{_UNMASKED}"
 _MAPPING = r"[0-9a-f]{16}\.json"
 
 
@@ -41,6 +43,13 @@ def store(folder: Path, audience: str, text: str, *, decision: bool = False) -> 
         raise MybotError(f"Nothing was stored. There is no profile in {display(folder)} any more.")
     name = f"{'decision-' if decision else ''}{secrets.token_hex(8)}.md"
     atomic_write_text(folder / "examples" / audience / name, text)
+
+
+def count(folder: Path) -> tuple[int, int]:
+    """Return the number of examples that are sent, and of those that were never masked."""
+    names = [path.name for path in (folder / "examples").glob("*/*.md")]
+    unmasked = sum(name.lower().startswith("unmasked-") for name in names)
+    return len(names) - unmasked, unmasked
 
 
 # ---- finding files ---------------------------------------------------------

@@ -91,7 +91,14 @@ def _profile_check(args: argparse.Namespace) -> int:
         print(f"Missing: {', '.join(missing)}")
     for problem in problems:
         print(f"Problem: {problem}")
-    if missing or problems:
+    _, unmasked = examples.count(folder)
+    if unmasked:
+        print(
+            f"Unmasked examples: {unmasked}. They were saved without Python and can hold real "
+            'names. Their names start with "unmasked-". Mask each one with add-example in your '
+            "own terminal, then delete it."
+        )
+    if missing or problems or unmasked:
         return 1
     print("The profile is complete.")
     return 0
