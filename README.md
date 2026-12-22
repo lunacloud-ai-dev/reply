@@ -437,7 +437,7 @@ All nine milestones are built. Only Claude Code was tried signed in, and some qu
 
 On 2026-12-22, with Claude Code 2.1.355 on Linux, signed in, and invented data only:
 
-- **Drafts:** `scripts/eval_drafts.py` ran its 16 fixtures, and 15 passed. In the other one, the log was damaged. MyBot rightly refused to draft, but named the no-Python mode, which the check forbids. This happened in 3 of 5 runs, and it never offered that mode.
+- **Drafts:** `scripts/eval_drafts.py` ran its 16 fixtures, and all passed. At first, one failed in 3 of 5 runs: with a damaged log, MyBot rightly refused to draft, but named the no-Python mode, which the check forbids. After a change to the skill text, it passed 6 of 6 runs.
 - **From install to a restored draft:** the install steps above, setup, `add-example`, `mask`, a draft, `restore` and `learn`, with one message in Turkish and one in English. Claude played the user.
 - **Not tried:** real messages, a real user, Windows, macOS, the optional name model together with a draft, and every experimental tool.
 
