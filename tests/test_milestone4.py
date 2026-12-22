@@ -275,7 +275,7 @@ class InputPathTest(ExampleTest):
 
     def inputs(self, parser: argparse.ArgumentParser) -> Iterator[list[str]]:
         """Return arguments that reach every input of a command, whatever it is called."""
-        (self.home / "note.txt").write_text(ENGLISH, encoding="utf-8")
+        (self.home / "note.txt").write_text(ENGLISH, encoding="utf-8", newline="\r\n")
         required: list[str] = []
         optional: list[list[str]] = [[]]
         for action in parser._actions:
@@ -315,8 +315,8 @@ class InputPathTest(ExampleTest):
         example = self.profile / "examples" / "boss" / "0123456789abcdef.md"
         self.raw = [path, self.profile / "rules.md", example]
         example.parent.mkdir(parents=True)
-        example.write_text(ENGLISH, encoding="utf-8")
-        self.raw[1].write_text(TURKISH, encoding="utf-8")
+        example.write_text(ENGLISH, encoding="utf-8", newline="\r\n")
+        self.raw[1].write_text(TURKISH, encoding="utf-8", newline="\r\n")
         audiences = [{"id": "boss", "label": "Priya", "tone": "Kestrel"}]
         data |= {"data_sources": ["email", "teams", "document"], "languages": ["en"]}
         data |= {"audiences": audiences, "first_move": "Ask Ayşe Yılmaz."}

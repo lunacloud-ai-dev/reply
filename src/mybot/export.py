@@ -58,11 +58,21 @@ def document(data: dict[str, Any], texts: list[tuple[str, str]]) -> str:
     for item in data["audiences"]:
         lines.append(f"audience {item['id']}: {item['label']}. tone: {item['tone']}")
     blocks = ["\n".join(lines)]
-    # A text must not start a block of its own, such as other rules.
     for heading, text in texts:
-        text = re.sub(r"(?m)^(\s*)={3,}", r"\1= = =", masking.clean(text).strip())
-        blocks.append(f"=== {heading} ===\n{text}")
+        body = "".join(map(_no_heading, text.splitlines(keepends=True))).strip()
+        blocks.append(f"=== {heading} ===\n{body}")
     return "\n\n".join(blocks) + "\n"
+
+
+def _no_heading(line: str) -> str:
+    """Change a line that looks like a heading, so that no text can start a block of its own.
+
+    Every other line stays as it is. The check then still finds and reports hidden characters.
+    """
+    seen = masking.clean(line)
+    if not seen.lstrip().startswith("==="):
+        return line
+    return re.sub(r"^(\s*)={3,}", r"\1= = =", seen)
 
 
 def write_export(text: str, read_at: float) -> None:
