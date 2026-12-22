@@ -215,24 +215,13 @@ class ProfileLocationTest(HomeTest):
     @unittest.skipUnless(sys.platform == "win32", "Windows access list")
     def test_folders_are_limited_to_the_user_on_windows(self) -> None:
         self.setup_mybot()
-        listing = subprocess.run(
-            ["icacls", str(self.root / "private"), "/findsid", "*S-1-1-0"],
+        saved = self.home / "acl.txt"
+        subprocess.run(
+            ["icacls", str(self.root / "private"), "/save", str(saved)],
             capture_output=True,
             check=True,
         )
-        self.assertNotIn(b"SID Found", listing.stdout)
-        sddl = subprocess.run(
-            [
-                "powershell",
-                "-NoProfile",
-                "-Command",
-                "(Get-Acl -LiteralPath $env:MYBOT_TEST_DIR).Sddl",
-            ],
-            env=os.environ | {"MYBOT_TEST_DIR": str(self.root / "private")},
-            capture_output=True,
-            check=True,
-            encoding="utf-8",
-        ).stdout
+        sddl = saved.read_bytes().decode("utf-16-le")
         self.assertIn("D:", sddl)
         # WD is Everyone, BU is Users, AU is Authenticated Users.
         for group in (";;;WD)", ";;;BU)", ";;;AU)"):
