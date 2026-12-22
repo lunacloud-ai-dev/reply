@@ -9,6 +9,7 @@ Nothing here reads or writes files, and no error message quotes the text.
 from __future__ import annotations
 
 import functools
+import ipaddress
 import re
 import unicodedata
 from collections.abc import Callable, Iterable, Sequence
@@ -34,23 +35,72 @@ MASK_LABELS = (
 
 # ---- text ------------------------------------------------------------------
 
-_KEPT_INVISIBLE = "\u200c\u200d"  # Joiners that some scripts and emoji need.
+# Joiners and the emoji style, which some scripts and emoji need. Kept only where they do.
+_JOINERS = "\u200c\u200d\ufe0f"
+# Characters that show nothing, or only a gap, although Unicode calls them letters or marks.
+_INVISIBLE = re.compile(
+    "[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2065\u3164\ufe00-\ufe0e\uffa0"
+    "\ufff0-\ufff8\U000e0000-\U000e0fff]"
+)
+# Scripts in which a joiner changes how a word looks: Arabic, Syriac and those of India and nearby.
+_JOINING_SCRIPTS = re.compile("[\u0600-\u08ff\u0900-\u0dff\u1000-\u109f\u1780-\u17ff\u1800-\u18af]")
 _QUOTES = "'\u2018\u2019\u02bc\u00b4`"
 _DASHES = "-\u2010\u2011\u2012\u2013\u2014"
 
 
 def _clean_char(char: str) -> str:
-    if char in "\n\t" or char in _KEPT_INVISIBLE:
+    if char in "\n\t" or char in _JOINERS:
         return char
+    if _INVISIBLE.match(char):
+        return ""
+    if char == "\u2800":  # An empty Braille cell looks like a space.
+        return " "
     category = unicodedata.category(char)
     if category == "Zs":
         return " "
     if category in ("Zl", "Zp"):
         return "\n"
-    # Control, format and unpaired surrogate characters, and hidden variation selectors.
-    if category in ("Cc", "Cf", "Cs") or "\U000e0100" <= char <= "\U000e01ef":
+    # Control, format and unpaired surrogate characters.
+    if category in ("Cc", "Cf", "Cs"):
         return ""
     return char
+
+
+def _is_symbol(char: str) -> bool:
+    """True for emoji and the like, also for those that this Python does not know yet."""
+    return bool(char) and (
+        unicodedata.category(char) in ("So", "Sm") or char in "‼⁉〰〽" or char >= "\U0001f000"
+    )
+
+
+def _joins(char: str, before: str, after: str) -> bool:
+    if char == "\ufe0f":
+        return _is_symbol(before) or (before in tuple("0123456789#*") and after == "\u20e3")
+    if _JOINING_SCRIPTS.match(before):
+        return True
+    return char == "\u200d" and (before == "\ufe0f" or _is_symbol(before)) and _is_symbol(after)
+
+
+def _visible(text: str) -> str:
+    text = "".join(map(_clean_char, text))
+    if not any(char in text for char in _JOINERS):
+        return text
+    kept: list[str] = []
+    for index, char in enumerate(text):
+        before = kept[-1] if kept else ""
+        if char not in _JOINERS or _joins(char, before, text[index + 1 : index + 2]):
+            kept.append(char)
+    return "".join(kept)
+
+
+def _lines(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def hidden_characters(text: str) -> int:
+    """Count what `clean` removes. The mark at the start of a file does not count."""
+    text = _lines(text).removeprefix("\ufeff")
+    return len(text) - len(_visible(text))
 
 
 def clean(text: str) -> str:
@@ -59,8 +109,7 @@ def clean(text: str) -> str:
     They could hide text from the user during the check, change what the terminal shows, or
     split a name so that it is not found.
     """
-    text = text.replace("\r\n", "\n").replace("\r", "\n")
-    text = unicodedata.normalize("NFC", "".join(map(_clean_char, text)))
+    text = unicodedata.normalize("NFC", _visible(_lines(text)))
     # What is left when software without Turkish rules changes the case of a dotted I.
     return text.replace("i\u0307", "i").replace("\u0131\u0307", "i")
 
@@ -77,16 +126,122 @@ def _same_case(char: str) -> str:
     return lower if len(lower) == 1 else char
 
 
+def _without_accents(char: str) -> str:
+    base, *marks = list(unicodedata.normalize("NFD", char))
+    # Only accents may go. Korean, for example, splits into letters, not into a letter and marks.
+    return base if all(map(unicodedata.combining, marks)) else char
+
+
 @functools.cache
 def _fold_char(char: str) -> str:
-    base, *marks = list(unicodedata.normalize("NFD", _same_case(char)))
-    # Only accents may go. Korean, for example, splits into letters, not into a letter and marks.
-    return _same_case(base if all(map(unicodedata.combining, marks)) else char)
+    return _same_case(_without_accents(_same_case(char)))
 
 
 def fold(text: str) -> str:
     """Ignore case and accents, so "AYŞE" and "Ayse" both match "Ayşe". Keeps the length."""
     return "".join(map(_fold_char, text))
+
+
+# Letters of other alphabets that look like a Latin one.
+_LOOKALIKES = {
+    ord(char): latin
+    for latin, others in {
+        "a": "АаΑαɑ",
+        "b": "ВвΒβ",
+        "c": "СсϹϲ",
+        "d": "Ԁԁ",
+        "e": "ЕеΕε",
+        "g": "ɡ",
+        "h": "НнҺһΗ",
+        "i": "ІіΙιɩ",
+        "j": "Јј",
+        "k": "КкΚκ",
+        "l": "Ӏӏʟ",
+        "m": "МмΜ",
+        "n": "Νη",
+        "o": "ОоΟοσ",
+        "p": "РрΡρ",
+        "q": "Ԛԛ",
+        "s": "Ѕѕ",
+        "t": "ТтΤτ",
+        "u": "υ",
+        "v": "ν",
+        "w": "Ԝԝ",
+        "x": "ХхΧχ",
+        "y": "УуҮүΥγʏ",
+        "z": "Ζ",
+    }.items()
+    for char in others
+}
+
+
+@functools.cache
+def _skeleton_char(char: str) -> str:
+    """What is left of a character when only its look counts. "" means that it does not count."""
+    if char in "\n\t":
+        return char
+    category = unicodedata.category(char)
+    if category in ("Mn", "Me", "Cc", "Cf", "Cs", "Co", "Cn"):
+        return ""
+    look = char
+    kind = unicodedata.decomposition(char).partition(" ")[0]
+    if kind in ("<super>", "<sub>") and category == "No":
+        return ""  # A footnote after a name.
+    if kind.startswith("<") and char not in "™℠":  # Such as a full-width or bold letter.
+        look = unicodedata.normalize("NFKC", char)
+    return "".join(_fold_char(_without_accents(c).translate(_LOOKALIKES)) for c in look)
+
+
+class Skeleton:
+    """A text for comparing: without case, accents, lone marks and look-alike letters.
+
+    It can be shorter or longer than the text, so it knows where each character came from.
+    """
+
+    def __init__(self, text: str) -> None:
+        self._text = text
+        pieces = [_skeleton_char(char) for char in text]
+        self.folded = "".join(pieces)
+        self._origin = [index for index, piece in enumerate(pieces) for _ in piece]
+        self._origin.append(len(text))
+
+    def span(self, start: int, end: int) -> tuple[int, int]:
+        """Return the same span in the text, with the marks that belong to its last letter."""
+        first = self._origin[start]
+        last = self._origin[end]
+        # Half of a character such as "ﬁ" cannot be masked, so take all of it.
+        return first, max(last, self._origin[end - 1] + 1)
+
+
+@functools.cache
+def _plain_char(char: str) -> str:
+    if char in _DASHES:
+        return "-"
+    if char.isascii() or not unicodedata.decomposition(char).startswith("<"):
+        return char
+    look = unicodedata.normalize("NFKC", char)
+    return look if len(look) == 1 else char
+
+
+def _plain(text: str) -> str:
+    """Write full-width and similar letters, digits and dashes the usual way. Keeps the length."""
+    return "".join(map(_plain_char, text))
+
+
+@functools.cache
+def _alphabet(char: str) -> str:
+    name = unicodedata.name(char, "").partition(" ")[0] if char.isalpha() else ""
+    return name if name in ("LATIN", "CYRILLIC", "GREEK") else ""
+
+
+def mixed_words(texts: Sequence[str]) -> list[str]:
+    """List words with letters of two alphabets, which can look like an ordinary word."""
+    found = []
+    for text in texts:
+        for match in re.finditer(r"[^\W\d_]{2,}", text):
+            if not match[0].isascii() and len({*map(_alphabet, match[0])} - {""}) > 1:
+                found.append(match[0])
+    return list(dict.fromkeys(found))
 
 
 def _same_letters(a: str, b: str) -> bool:
@@ -154,15 +309,19 @@ class _Span:
     joined_suffix: bool = False  # The next letter is a suffix written without an apostrophe.
 
 
-def _word_spans(text: str, folded: str, word: Word, spelling: dict[Word, str]) -> list[_Span]:
-    words = fold(word.text).split()
-    if not all(part in folded for part in words):  # Much faster than the pattern.
+def _word_spans(
+    text: str, skeleton: Skeleton, word: Word, spelling: dict[Word, str]
+) -> list[_Span]:
+    folded = skeleton.folded
+    words = Skeleton(word.text).folded.split()
+    if not words or not all(part in folded for part in words):  # Much faster than the pattern.
         return []
     body = r"\s+".join(map(re.escape, words))
     pattern = re.compile(rf"{_START}({body})({_SUFFIX}){_END}")
     spans = []
     for match in pattern.finditer(folded):
-        found = text[match.start() : match.end(1)]
+        start, end = skeleton.span(match.start(), match.end(1))
+        found = text[start:end]
         suffix = bool(match[2])
         capital = found[0].isupper()
         if word.exact and (suffix or " ".join(found.split()) != word.text):
@@ -175,7 +334,7 @@ def _word_spans(text: str, folded: str, word: Word, spelling: dict[Word, str]) -
         value = word.text
         if value == value.lower():  # Typed without capitals. Use what the text has.
             value = spelling.setdefault(word, " ".join(found.split()))
-        spans.append(_Span(match.start(), match.end(1), word.label, value, suffix))
+        spans.append(_Span(start, end, word.label, value, suffix))
     return spans
 
 
@@ -274,9 +433,15 @@ class RuleNames:
 # ---- patterns --------------------------------------------------------------
 
 _SEP = r"[ .\-/()]"
-_EMAIL = re.compile(r"(?<![\w.%+\-])[\w.%+\-]{1,64}@[\w.\-]{1,190}\.[^\W\d_]{2,24}")
+_EMAIL = re.compile(
+    r"(?<![\w.%+\-])(?:[\w.%+\-]{1,64}')?[\w.%+\-]{1,64}(?:@|%40)"
+    r"[\w.\-]{1,190}\.(?:xn--[a-z0-9\-]{2,59}|[^\W\d_]{2,24})"
+    # A mail address inside a company network: ayse@mailhost
+    r"|(?<![\w.%+\-/@])[^\W\d_][\w.%+\-]{0,63}@[^\W\d_][\w\-]{1,62}(?![\w@])"
+)
 _TOP_LEVEL = (
-    "com|net|org|edu|gov|mil|info|biz|io|co|ai|dev|app|cloud|tech|online|site|bel|pol|k12|eu|uk|tr"
+    "com|net|org|edu|gov|mil|info|biz|io|co|ai|dev|app|cloud|tech|online|site|bel|pol|k12|eu|uk|tr|"
+    "de|fr|nl|es|ch|se|dk|cz|pl|ru|ua|gr|ro|hu|az|intranet|internal|local|localdomain|corp|lan"
 )
 _URL = re.compile(
     r"\b[a-z][a-z0-9+.\-]{1,30}://[^\s<>\"'\u2018\u2019|]+"
@@ -297,41 +462,77 @@ _PHONES = (
     # Other countries: +, or a leading 0 as in "020 7946 0958".
     re.compile(rf"\+\d{{1,3}}(?:{_SEP}{{0,3}}\d){{6,14}}(?!\d)"),
     re.compile(rf"(?<![\w+])\(?0\d{{2,4}}\)?(?:{_SEP}?\d){{6,8}}(?!\d)"),
+    re.compile(r"(?<![\w+.,\-])0[1-9](?:([ .\-])\d\d)(?:\1\d\d){3}(?![\w])"),  # 01 23 45 67 89
+    re.compile(r"(?<![\w+])0\d[ \-]\d{8}(?!\d)"),  # 06-12345678
     rules.PHONE,
 )
-_TURKISH_ID = re.compile(r"(?<!\d)[1-9](?: ?\d){10}(?!\d)")
-_TURKISH_IBAN = re.compile(r"(?<![^\W_])TR ?\d{2}(?:[ \-]?\d){16,24}(?!\d)", re.IGNORECASE)
-_IBAN = re.compile(r"(?<![^\W_])[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}")
+_TURKISH_ID = re.compile(r"(?<!\d)[1-9](?:[ .\-]?\d){10}(?!\d)")
+_CARD = re.compile(r"(?<!\d)[2-6](?:[ .\-]?\d){12,18}(?!\d)")
+_IPV4_AT_END = re.compile(rules.IPV4.pattern.removesuffix(r"(?![\w.])") + r"(?!\w|\.\w)")
+_IPV6 = re.compile(r"(?<![\w:.])[0-9a-f:]{2,39}(?![\w:])", re.IGNORECASE)
+_SHORT_SECRET = re.compile(
+    r"(?<![^\W_])(?:password|passwd|pwd|passcode|pin|token|secret)[ \t]*[:=][ \t]*"
+    r"(?=\S*\d)[^\s\"'`,;]{4,}"
+)
+_TURKISH_IBAN = re.compile(r"(?<![^\W_])TR[ .\-]?\d{2}(?:[ .\-]?\d){16,24}(?!\d)", re.IGNORECASE)
+_IBAN = re.compile(r"(?<![^\W_])[A-Z]{2}\d{2}(?:[ .\-]?[A-Z0-9]){11,30}", re.IGNORECASE | re.ASCII)
 _TURKISH_SECRET = re.compile(r"(?<![^\W_])(?:sifre|parola)[a-z]*\s*[:=]\s*\S+")
 
 
 def _turkish_id_valid(raw: str) -> bool:
-    d = [int(char) for char in raw if char != " "]
+    d = [int(char) for char in raw if char.isdigit()]
     tenth = (sum(d[0:9:2]) * 7 - sum(d[1:8:2])) % 10
     return d[9] == tenth and d[10] == sum(d[:10]) % 10
 
 
+def _is_ipv6(raw: str) -> bool:
+    if raw.count(":") < 2 or not any(char.isdigit() for char in raw):
+        return False
+    try:
+        ipaddress.IPv6Address(raw)
+    except ValueError:
+        return False
+    return True
+
+
 def _iban_valid(raw: str) -> bool:
-    text = raw.replace(" ", "")
+    text = re.sub(r"[ .\-]", "", raw)
     if not 15 <= len(text) <= 34:
         return False
     return int("".join(str(int(char, 36)) for char in text[4:] + text[:4])) % 97 == 1
 
 
+# How long an IBAN is in each country. In others, only one in capitals is found.
+_IBAN_LENGTHS = {
+    pair[:2]: int(pair[2:])
+    for pair in (
+        "AE23 AL28 AT20 AZ28 BA20 BE16 BG22 CH21 CY28 CZ24 DE22 DK18 EE20 ES24 FI18 FR27 GB22 "
+        "GE22 GR27 HR21 HU28 IE22 IL23 IS26 IT27 KW30 KZ20 LI21 LT20 LU20 LV21 MC27 MD24 MK19 "
+        "MT31 NL18 NO15 PL28 PT25 QA29 RO24 RS22 SA24 SE24 SI19 SK24 SM27 TR26 UA29"
+    ).split()
+}
+
+
 def _iban_end(raw: str) -> int:
-    """Return the length of the IBAN, which may be followed by words in capitals. 0: none."""
+    """Return the length of the IBAN, which may be followed by other words. 0: none."""
+    wanted = _IBAN_LENGTHS.get(raw[:2].upper())
+    if wanted is None and raw != raw.upper():
+        return 0
     for end in range(len(raw), 0, -1):
-        if (end == len(raw) or raw[end] == " ") and _iban_valid(raw[:end]):
-            return end
+        if (end == len(raw) or raw[end] in " .-") and _iban_valid(raw[:end]):
+            if wanted is None or sum(map(str.isalnum, raw[:end])) == wanted:
+                return end
     return 0
 
 
-def _pattern_spans(text: str, folded: str) -> list[_Span]:
+def _pattern_spans(original: str) -> list[_Span]:
     spans = []
+    text = _plain(original)
+    folded = fold(text)
 
     def add(label: str, start: int, end: int) -> None:
         if end > start:
-            spans.append(_Span(start, end, label, text[start:end]))
+            spans.append(_Span(start, end, label, original[start:end]))
 
     def add_all(label: str, pattern: re.Pattern[str], where: str = text) -> None:
         for match in pattern.finditer(where):
@@ -341,13 +542,14 @@ def _pattern_spans(text: str, folded: str) -> list[_Span]:
         add_all("SECRET", pattern)
     add_all("SECRET", secrets.GENERIC_SECRET_ASSIGN)
     add_all("SECRET", _TURKISH_SECRET, folded)
+    add_all("SECRET", _SHORT_SECRET, folded)
     for match in rules.ENTROPY_TOKEN.finditer(text):
         if rules.high_entropy(match[0]):
             add("SECRET", *match.span())
     add_all("EMAIL", _EMAIL)
     for match in _URL.finditer(text):
         add("URL", match.start(), match.start() + len(match[0].rstrip(".,;:!?)]}*_")))
-    for match in secrets.CREDIT_CARD.finditer(text):
+    for match in _CARD.finditer(text):
         if secrets.luhn_valid(match[0]):
             add("CARD", *match.span())
     add_all("IBAN", _TURKISH_IBAN)
@@ -363,7 +565,10 @@ def _pattern_spans(text: str, folded: str) -> list[_Span]:
                 ")"
             )  # "(0532 123 45 67)"
             add("PHONE", match.start() + around, match.end())
-    add_all("IP_ADDRESS", rules.IPV4)
+    add_all("IP_ADDRESS", _IPV4_AT_END)
+    for match in _IPV6.finditer(text):
+        if _is_ipv6(match[0]):
+            add("IP_ADDRESS", *match.span())
     return spans
 
 
@@ -443,14 +648,14 @@ def mask(
     found = []
     spelling: dict[Word, str] = {}
     for text in texts:
-        folded = fold(text)
-        spans = [s for word in all_words for s in _word_spans(text, folded, word, spelling)]
-        spans += _pattern_spans(text, folded)
+        skeleton = Skeleton(text)
+        spans = [s for word in all_words for s in _word_spans(text, skeleton, word, spelling)]
+        spans += _pattern_spans(text)
         # A placeholder that is already in the text would be mixed up with one of MyBot's own.
-        spans += [
-            _Span(*m.span(), _standard(m[0]).rpartition("_")[0], m[0])
-            for m in _PLACEHOLDER.finditer(text)
-        ]
+        for m in _PLACEHOLDER.finditer(skeleton.folded):
+            start, end = skeleton.span(*m.span())
+            label = _standard(m[0]).rpartition("_")[0]
+            spans.append(_Span(start, end, label, text[start:end]))
         found.append(_merge(text, spans))
 
     new = list(
@@ -486,13 +691,17 @@ def mask(
 
 def _leftovers(texts: list[str], words: list[Word]) -> list[str]:
     """Find mask words that were not masked, such as a name inside a longer word."""
-    wanted = {"".join(fold(w.text).split()) for w in words if not w.exact and len(w.text) >= 4}
+    wanted = {
+        "".join(Skeleton(w.text).folded.split()) for w in words if not w.exact and len(w.text) >= 4
+    } - {""}
     found = []
     for text in texts:
-        for match in re.finditer(r"\w+", _PLACEHOLDER.sub(" ", text)):
-            folded = fold(match[0])
-            if any(word in folded for word in wanted):
-                found.append(match[0])
+        text = _PLACEHOLDER.sub(" ", text)
+        skeleton = Skeleton(text)
+        for match in re.finditer(r"\w+", skeleton.folded):
+            if any(word in match[0] for word in wanted):
+                start, end = skeleton.span(*match.span())
+                found.append(text[start:end])
     return list(dict.fromkeys(found))
 
 
@@ -561,6 +770,16 @@ def restore(text: str, names: dict[str, str]) -> Restored:
     return result
 
 
+def links(text: str) -> list[str]:
+    """Return the web addresses in a draft, as they are written."""
+    found = [m[0].rstrip(".,;:!?)]}*_") for m in _URL.finditer(text)]
+    return list(dict.fromkeys(found))
+
+
+def has_placeholder(text: str) -> bool:
+    return _PLACEHOLDER.search(text) is not None
+
+
 def highlight(text: str, mark: Callable[[str], str]) -> str:
     return _PLACEHOLDER.sub(lambda match: mark(match[0]), text)
 
@@ -596,10 +815,10 @@ def count_found(text: str, words: Sequence[Word]) -> dict[str, int]:
     MyBot's own placeholders do not count, not even if "Person" is a mask word.
     """
     text = clean(text)
-    folded = fold(text)
+    skeleton = Skeleton(text)
     parts = dict.fromkeys(part for word in words for part in _with_parts(word))
-    spans = [span for word in parts for span in _word_spans(text, folded, word, {})]
-    spans += _pattern_spans(text, folded)
+    spans = [span for word in parts for span in _word_spans(text, skeleton, word, {})]
+    spans += _pattern_spans(text)
     own = [match.span() for match in _OWN.finditer(text)]
     spans = [
         span

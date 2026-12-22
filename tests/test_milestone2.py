@@ -114,7 +114,7 @@ class ConsentTest(LogTest):
     def test_piped_answers_are_refused(self) -> None:
         for command in ("grant", "revoke"):
             result = subprocess.run(
-                [sys.executable, "-m", "mybot", "consent", command],
+                [sys.executable, "-EP", "-m", "mybot", "consent", command],
                 input="yes\n",
                 capture_output=True,
                 encoding="utf-8",

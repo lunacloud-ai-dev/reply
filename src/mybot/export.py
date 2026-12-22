@@ -9,15 +9,16 @@ https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-buil
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Any
 
-from mybot import config, profile
+from mybot import config, masking, profile
 from mybot.vendor.promptsuite.config import atomic_write_text
 
 TOOLS = ("m365",)
 FILE_NAME = "mybot-profile.txt"
-COMMAND = "python -m mybot export --tool m365"
+COMMAND = "python -EP -m mybot export --tool m365"
 
 
 def folder() -> Path:
@@ -57,8 +58,21 @@ def document(data: dict[str, Any], texts: list[tuple[str, str]]) -> str:
     for item in data["audiences"]:
         lines.append(f"audience {item['id']}: {item['label']}. tone: {item['tone']}")
     blocks = ["\n".join(lines)]
-    blocks += [f"=== {heading} ===\n{text.strip()}" for heading, text in texts]
+    for heading, text in texts:
+        body = "".join(map(_no_heading, text.splitlines(keepends=True))).strip()
+        blocks.append(f"=== {heading} ===\n{body}")
     return "\n\n".join(blocks) + "\n"
+
+
+def _no_heading(line: str) -> str:
+    """Change a line that looks like a heading, so that no text can start a block of its own.
+
+    Every other line stays as it is. The check then still finds and reports hidden characters.
+    """
+    seen = masking.clean(line)
+    if not seen.lstrip().startswith("==="):
+        return line
+    return re.sub(r"^(\s*)={3,}", r"\1= = =", seen)
 
 
 def write_export(text: str, read_at: float) -> None:

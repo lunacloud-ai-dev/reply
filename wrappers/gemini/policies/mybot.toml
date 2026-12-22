@@ -3,7 +3,7 @@
 
 [[rule]]
 toolName = "run_shell_command"
-commandRegex = '.*\bmybot\s+(mask|restore|add-example|learn|compact|wipe|export|consent\s+grant|consent\s+revoke|log\s+anchor|log\s+export|log\s+reindex)\b'
+commandRegex = '.*(\bmybot\s+(mask|restore|add-example|learn|compact|wipe|export|consent\s+grant|consent\s+revoke|log\s+anchor|log\s+export|log\s+reindex)\b|\b(from|import)\s+mybot\b)'
 decision = "deny"
 priority = 999
 denyMessage = "Only the user may run this MyBot command, in a separate terminal."

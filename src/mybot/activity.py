@@ -3,7 +3,7 @@
 Layout:
   ~/.mybot/log/<number>/seg-000001.jsonl   the entries, one JSON object per line
   ~/.mybot/private/log/keys.json           one key per log, and the anchor setting
-  ~/.mybot/private/log/head-<number>.json  the latest position of each log
+  ~/.mybot/private/log/head-<number>.json  the latest position of each log, signed with its key
 
 The last log in keys.json is the current one. A damaged log is never changed or removed:
 new consent starts a new log with the next number and its own key.
@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TypeVar
 
-from mybot import config
+from mybot import config, terminal
 from mybot.config import MybotError, display
 from mybot.masking import MASK_LABELS
 from mybot.profile import DATA_SOURCES
@@ -226,6 +226,16 @@ def _mac(key: bytes, chain_hash: str) -> str:
     return hmac.new(key, chain_hash.encode("ascii"), "sha256").hexdigest()
 
 
+def _sign_head(state: LogState, seq: int, mac: str) -> str:
+    """Sign a position. The HMAC of an entry is in the log, so by itself it proves nothing here."""
+    return _mac(state.key, f"latest position\n{state.log_id}\n{seq}\n{mac}")
+
+
+def _write_head(state: LogState, seq: int, mac: str) -> None:
+    head = {"seq": seq, "hmac": mac, "signature": _sign_head(state, seq, mac)}
+    _write_json(_head_path(state.number), head)
+
+
 # ---- reading and checking --------------------------------------------------
 
 
@@ -237,6 +247,7 @@ class LogState:
     log_id: str = ""
     key: bytes = b""
     anchor: str | None = None
+    signed: bool = True  # False for a log from before positions were signed.
     records: list[dict[str, Any]] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)  # The log contradicts itself: damaged.
     notes: list[str] = field(default_factory=list)  # Something could not be checked.
@@ -262,7 +273,7 @@ class LogState:
                 "The consent and activity log failed its check, so MyBot has stopped:\n  - "
                 + "\n  - ".join(self.problems)
                 + "\nThe damaged log is kept. To start a new log and give new consent, run this "
-                "in your own terminal:\n  python -m mybot consent grant"
+                "in your own terminal:\n  python -EP -m mybot consent grant"
             )
 
 
@@ -279,8 +290,14 @@ def read_log() -> LogState | None:
         return LogState(numbers[-1], problems=["The log key is missing."])
 
     current = keys.logs[-1]
-    state = LogState(current["number"], current["id"], bytes.fromhex(current["key"]), keys.anchor)
-    head = _read_head(state.number)
+    state = LogState(
+        current["number"],
+        current["id"],
+        bytes.fromhex(current["key"]),
+        keys.anchor,
+        current.get("signed") is True,
+    )
+    head = _read_head(state)
     _read_records(state)
     if head is None:
         state.problems.append("The stored latest position is missing or damaged.")
@@ -294,20 +311,34 @@ def read_log() -> LogState | None:
             state.problems.append(f"Entry {seq} is not the one that was written.")
     if not state.problems:
         _check_anchor(state)
+        _check_older_logs(state, [log["number"] for log in keys.logs[:-1]])
     return state
+
+
+def _check_older_logs(state: LogState, numbers: list[int]) -> None:
+    """A damaged log is kept, so one that is gone was deleted by somebody."""
+    replaced = [r["payload"]["replaces"] for r in state.records if r["kind"] == "new_log"]
+    kept = _log_numbers()
+    for number in sorted({*numbers, *replaced}):
+        if number not in kept:
+            state.notes.append(f"Log {number}, which failed its check earlier, is gone.")
 
 
 def _hmac_at(state: LogState, seq: int) -> str:
     return str(state.records[seq - 1]["hmac"]) if seq else _mac(state.key, ledger.GENESIS)
 
 
-def _read_head(number: int) -> tuple[int, str] | None:
+def _read_head(state: LogState) -> tuple[int, str] | None:
     try:
-        data = json.loads(_patiently(lambda: _head_path(number).read_bytes()))
+        data = json.loads(_patiently(lambda: _head_path(state.number).read_bytes()))
         seq, mac = data["seq"], data["hmac"]
     except (FileNotFoundError, KeyError, TypeError, ValueError):
         return None
-    return (seq, mac) if _count(seq, 0) and isinstance(mac, str) else None
+    if not _count(seq, 0) or not isinstance(mac, str):
+        return None
+    if state.signed and data.get("signature") != _sign_head(state, seq, mac):
+        return None
+    return seq, mac
 
 
 def _read_records(state: LogState) -> None:
@@ -478,8 +509,13 @@ def _start_log(replaces: int | None) -> LogState:
         _patiently(lambda: os.replace(_keys_path(), _key_dir() / f"keys-damaged-{spare}.json"))
     used = [log["number"] for log in keys.logs] + _log_numbers() + [replaces or 0]
     state = LogState(max(used) + 1, secrets.token_hex(8), secrets.token_bytes(32), keys.anchor)
-    _write_json(_head_path(state.number), {"seq": 0, "hmac": state.hmac})
-    entry = {"number": state.number, "id": state.log_id, "key": state.key.hex()}
+    _write_head(state, 0, state.hmac)
+    entry = {
+        "number": state.number,
+        "id": state.log_id,
+        "key": state.key.hex(),
+        "signed": True,
+    }
     _save_keys(_Keys([*keys.logs, entry], keys.anchor))
     return state
 
@@ -498,6 +534,9 @@ def append(kind: str, payload: dict[str, Any], *, replace_damaged: bool = False)
     wipe may set `replace_damaged`, which starts a new log when the current one fails its check.
     """
     _check_payload(kind, payload)
+    if terminal.run_by_agent():
+        # A second layer. A program that hides that it is an AI tool still gets past it.
+        raise MybotError("Only the user can add to the log, in their own terminal.")
     with _locked():
         state = read_log() or _start_log(None)
         if state.problems and replace_damaged:
@@ -506,12 +545,24 @@ def append(kind: str, payload: dict[str, Any], *, replace_damaged: bool = False)
             _write_record(state, "new_log", {"log": state.number, "replaces": damaged})
         state.require_intact()
         _write_record(state, kind, payload)
+        if not state.signed:
+            _require_signature(state.number)
     if state.anchor is not None:
         try:
             _write_anchor(Path(state.anchor), state)
         except OSError:
             return "The anchor could not be updated. The entry itself is logged."
     return None
+
+
+def _require_signature(number: int) -> None:
+    """From now on, refuse a position without a signature. The one just written has it."""
+    keys = _read_keys()
+    assert keys is not None
+    for log in keys.logs:
+        if log["number"] == number:
+            log["signed"] = True
+    _save_keys(keys)
 
 
 def _write_record(state: LogState, kind: str, payload: dict[str, Any]) -> None:
@@ -547,7 +598,7 @@ def _write_record(state: LogState, kind: str, payload: dict[str, Any]) -> None:
             while rest:
                 rest = rest[file.write(rest) :]
             os.fsync(file.fileno())
-            _write_json(_head_path(state.number), {"seq": rec["seq"], "hmac": rec["hmac"]})
+            _write_head(state, rec["seq"], rec["hmac"])
         except BaseException:
             file.truncate(size)
             raise

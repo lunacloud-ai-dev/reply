@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -19,7 +20,7 @@ from unittest import mock
 from home import without_random
 from test_milestone2 import LogTest
 
-from mybot import activity, masking, private_store, terminal
+from mybot import activity, cli, masking, private_store, terminal
 from mybot.masking import RuleNames, Word
 from mybot.vendor.promptsuite import clipboard
 
@@ -307,15 +308,29 @@ class CommandTest(LogTest):
         self.board = text
         return self.run_with(answers, "mask", "--source", "email", *args)
 
-    def restore(self, text: str) -> tuple[int, str]:
+    def restore(self, text: str, *answers: str) -> tuple[int, str]:
         self.board = text
-        return self.run_with([], "restore")
+        return self.run_with(answers, "restore")
+
+    def copied(self) -> str:
+        """Return the one text that was copied, without the lines around it."""
+        found = FRAME.fullmatch(self.board)
+        assert found is not None, self.board
+        return found["text"]
 
     def mappings(self) -> list[Path]:
         return list((self.root / "private" / "mappings").glob("*"))
 
     def checks(self) -> list[dict[str, Any]]:
         return [r["payload"] for r in self.state().records if r["kind"] == "data_check"]
+
+
+# The lines around a text, with the same code at both ends.
+FRAME = re.compile(
+    r"--- MyBot (?P<code>[0-9a-f]{8}): text 1 of 1, \w+ ---\n(?P<text>.*)\n"
+    r"--- MyBot (?P=code): end ---",
+    re.S,
+)
 
 
 class MaskCommandTest(CommandTest):
@@ -328,10 +343,10 @@ class MaskCommandTest(CommandTest):
             with self.subTest(text=text[:10]):
                 code, out = self.mask(text, "yes")
                 self.assertEqual(code, 0, out)
-                masked = self.board
+                self.assertIn(self.board, out, "the user sees exactly what is copied")
+                masked = self.copied()
                 for item in SECRET_TEXT:
                     self.assertNotIn(item, masked)
-                self.assertIn(masked, out, "the user sees exactly what is copied")
                 code, out = self.restore(masked)
                 self.assertEqual(code, 0, out)
                 self.assertEqual(self.board, text)
@@ -344,7 +359,7 @@ class MaskCommandTest(CommandTest):
             with self.subTest(answer=answer):
                 code, out = self.mask(ENGLISH, answer)
                 self.assertEqual(code, 1)
-                self.assertEqual(self.board, ENGLISH, "nothing was copied")
+                self.assertEqual(self.board, cli.CLEARED, "nothing was copied")
                 self.assertIn("Nothing was copied", out)
                 self.assertEqual(self.mappings(), [])
                 self.assertEqual(self.checks()[-1]["answer"], "no")
@@ -356,7 +371,7 @@ class MaskCommandTest(CommandTest):
 
     def test_the_log_holds_no_text(self) -> None:
         self.mask(ENGLISH, "yes")
-        masked = self.board
+        masked = self.copied()
         self.mask(TURKISH, "no")
         entry = self.checks()[0]
         self.assertEqual(entry["characters"], len(masked))
@@ -376,7 +391,7 @@ class MaskCommandTest(CommandTest):
         with mock.patch.object(activity, "append", side_effect=OSError(28, "No space left")):
             code, _ = self.mask(ENGLISH, "yes")
         self.assertEqual(code, 1)
-        self.assertEqual(self.board, ENGLISH)
+        self.assertEqual(self.board, cli.CLEARED)
         self.assertEqual(self.mappings(), [])
 
     def test_the_log_entry_comes_before_the_copy(self) -> None:
@@ -400,7 +415,7 @@ class MaskCommandTest(CommandTest):
         with mock.patch.object(masking, "mask", side_effect=ValueError(ENGLISH)):
             code, out = self.mask(ENGLISH, "yes")
         self.assertEqual(code, 1)
-        self.assertEqual(self.board, ENGLISH)
+        self.assertEqual(self.board, cli.CLEARED)
         for word in ("Priya", "self-redacted"):
             self.assertNotIn(word, out)
         self.assertEqual(self.checks()[-1]["answer"], "error")
@@ -448,9 +463,13 @@ class MaskCommandTest(CommandTest):
         note.write_text("Priya owns Kestrel.", encoding="utf-16")
         code, out = self.mask("Ask Priya.", "yes", args=["--document", str(note)])
         self.assertEqual(code, 0, out)
+        code = self.board[len("--- MyBot ") :][:8]
+        self.assertRegex(code, "^[0-9a-f]{8}$")
         self.assertEqual(
             self.board,
-            "--- Text 1 of 2 ---\nAsk PERSON_1.\n\n--- Text 2 of 2 ---\nPERSON_1 owns PROJECT_1.",
+            f"--- MyBot {code}: text 1 of 2, email ---\nAsk PERSON_1.\n\n"
+            f"--- MyBot {code}: text 2 of 2, document ---\nPERSON_1 owns PROJECT_1.\n"
+            f"--- MyBot {code}: end ---",
         )
         self.assertEqual([c["source"] for c in self.checks()], ["email", "document"])
         self.assertEqual(self.checks()[1]["masked_items"], {"PERSON": 1, "PROJECT": 1})
@@ -458,7 +477,7 @@ class MaskCommandTest(CommandTest):
     def test_edit_adds_a_word_and_shows_the_check_again(self) -> None:
         code, out = self.mask("Dün Mert aradı.", "edit", "m", "Mert", "p", "EDİT", "x", "yes")
         self.assertEqual(code, 0, out)
-        self.assertEqual(self.board, "Dün PERSON_1 aradı.")
+        self.assertEqual(self.copied(), "Dün PERSON_1 aradı.")
         self.assertEqual(out.count("Are you sure"), 3)
         self.assertEqual([c["answer"] for c in self.checks()], ["yes"], "logged once")
         self.assertIn(Word("PERSON", "Mert"), private_store.load_words())
@@ -467,17 +486,18 @@ class MaskCommandTest(CommandTest):
         answers = ("edit", "r", "PERSON_1", "a colleague of Priya", "edit", "r", " Bye", "", "yes")
         code, out = self.mask("Sam wrote. Bye", *answers)
         self.assertEqual(code, 0, out)
-        self.assertEqual(self.board, "a colleague of PERSON_2 wrote.")
+        self.assertEqual(self.copied(), "a colleague of PERSON_2 wrote.")
         _, out = self.restore("Hello PERSON_2")
         self.assertEqual(self.board, "Hello Priya")
 
     def test_self_redacted_text_still_needs_consent_and_a_yes(self) -> None:
         self.assertEqual(self.mask("Hi P.", "", args=["--self-redacted"])[0], 1)
         code, out = self.mask("Hi Priya", "yes", args=["--self-redacted"])
-        self.assertEqual((code, self.board), (0, "Hi Priya"))
+        self.assertEqual((code, self.copied()), (0, "Hi Priya"))
         self.assertIn("NOT masked anything", out)
         self.assertEqual(self.checks()[-1]["reduction"], "self-redacted")
-        self.assertEqual(self.mappings(), [])
+        # It has no names, but `restore` must know that this message is the latest one.
+        self.assertEqual([m.names for m in private_store.open_mappings()], [{}])
 
     def test_the_whole_warning_is_shown(self) -> None:
         _, out = self.mask(ENGLISH, "no")
@@ -509,11 +529,11 @@ class RestoreCommandTest(CommandTest):
 
     def test_two_open_messages_are_not_mixed_up(self) -> None:
         self.mask("Ask Priya.", "yes")
-        first = self.board
+        first = self.copied()
         self.mask("Ask Sam.", "yes")
-        second = self.board
+        second = self.copied()
         self.assertNotEqual(first, second)
-        self.assertEqual(self.restore(first)[0], 0)
+        self.assertEqual(self.restore(first, "yes")[0], 0)
         self.assertEqual(self.board, "Ask Priya.")
         self.assertEqual(self.restore(second)[0], 0)
         self.assertEqual(self.board, "Ask Sam.")
@@ -531,7 +551,7 @@ class RestoreCommandTest(CommandTest):
     def test_a_draft_that_mixes_messages_is_reported(self) -> None:
         self.mask("Ask Priya.", "yes")
         self.mask("Ask Sam.", "yes")
-        code, out = self.restore("PERSON_1 and PERSON_2")
+        code, out = self.restore("PERSON_1 and PERSON_2", "yes")
         self.assertEqual(code, 1)
         self.assertIn("mixes names from different messages", out)
         self.assertEqual(len(self.mappings()), 2)
@@ -539,8 +559,8 @@ class RestoreCommandTest(CommandTest):
     def test_a_placeholder_in_the_message_is_kept_apart(self) -> None:
         self.mask("Ask Priya.", "yes")
         self.mask("Sam wrote PERSON_1.", "yes")
-        self.assertEqual(self.board, "PERSON_2 wrote PERSON_3.")
-        self.assertEqual(self.restore(self.board)[0], 0)
+        self.assertEqual(self.copied(), "PERSON_2 wrote PERSON_3.")
+        self.assertEqual(self.restore(self.copied())[0], 0)
         self.assertEqual(self.board, "Sam wrote PERSON_1.")
 
     def test_unknown_and_missing_placeholders(self) -> None:
@@ -590,7 +610,7 @@ class RestoreCommandTest(CommandTest):
     def test_a_damaged_number_file_stops(self) -> None:
         (self.root / "private" / "placeholder-numbers.json").write_text('{"PERSON": "x"}')
         self.assertEqual(self.mask("Ask Priya.", "yes")[0], 1)
-        self.assertEqual(self.board, "Ask Priya.")
+        self.assertEqual(self.board, cli.CLEARED)
 
 
 class TerminalTest(CommandTest):
@@ -599,7 +619,7 @@ class TerminalTest(CommandTest):
         self.grant()
         for args in (["mask", "--source", "email"], ["restore"]):
             result = subprocess.run(
-                [sys.executable, "-m", "mybot", *args, "-"],
+                [sys.executable, "-EP", "-m", "mybot", *args, "-"],
                 input="yes\nPriya PERSON_1\nyes\n",
                 capture_output=True,
                 encoding="utf-8",
@@ -646,7 +666,9 @@ class TerminalTest(CommandTest):
             self.assertIn("\033[1;7mPERSON_", shown, "placeholders are highlighted")
             self.assertEqual(os.waitstatus_to_exitcode(status), 0 if copied else 1, shown)
             self.assertEqual(target.exists(), copied, shown)
-        self.assertRegex(target.read_text(encoding="utf-8"), r"^PERSON_\d, PERSON_\d\nyes\n$")
+        found = FRAME.fullmatch(target.read_text(encoding="utf-8"))
+        assert found is not None
+        self.assertRegex(found["text"], r"^PERSON_\d, PERSON_\d\nyes\n$")
         self.assertEqual([c["answer"] for c in self.checks()], ["no", "yes"])
 
 

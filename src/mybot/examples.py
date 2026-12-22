@@ -17,12 +17,12 @@ import contextlib
 import os
 import re
 import secrets
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from mybot import config, export, masking, private_store, profile
+from mybot import config, export, injection, masking, private_store, profile
 from mybot.config import MybotError, display
 from mybot.vendor.promptsuite.config import atomic_write_text
 
@@ -50,6 +50,80 @@ def count(folder: Path) -> tuple[int, int]:
     names = [path.name for path in (folder / "examples").glob("*/*.md")]
     unmasked = sum(name.lower().startswith("unmasked-") for name in names)
     return len(names) - unmasked, unmasked
+
+
+# What `mask` finds without the user's own words. Names are left to `warnings`.
+_PATTERN_LABELS = ("EMAIL", "PHONE", "CARD", "IBAN", "NATIONAL_ID", "SECRET")
+
+
+def _sent(folder: Path) -> Iterator[tuple[Path, str]]:
+    """Return the files that the AI tool reads with a draft, without the unmasked ones."""
+    paths = [profile.profile_file(folder), folder / "rules.md"]
+    paths += sorted((folder / "examples").glob("*/*.md"))
+    for path in paths:
+        if path.is_file() and not path.name.lower().startswith("unmasked-"):
+            yield path, path.read_text(encoding="utf-8-sig", errors="replace")
+
+
+def _shown(path: Path) -> str:
+    """Name a file only if MyBot named it, because another name can hold a real one."""
+    known = path.name in ("profile.json", "rules.md") or re.fullmatch(_EXAMPLE, path.name)
+    return path.name if known else "a file that MyBot did not make"
+
+
+def problems(folder: Path) -> list[str]:
+    """Return what must be corrected before the profile is sent. Quotes nothing.
+
+    An AI tool may run this, so it does not look for the user's mask words. It could otherwise
+    find out which names are on the list, by trying them.
+    """
+    found = []
+    foreign = 0
+    for path, text in _sent(folder):
+        name = _shown(path)
+        if path.parent != folder and name != path.name:
+            foreign += 1
+            continue
+        counts = masking.count_found(text, ())
+        items = ", ".join(
+            f"{label} {counts[label]}" for label in _PATTERN_LABELS if label in counts
+        )
+        if items:
+            found.append(f"{name} holds data that should be masked: {items}")
+        hidden = masking.hidden_characters(text)
+        if hidden:
+            found.append(f"{name} has {hidden} hidden characters")
+    if foreign:
+        found.append(
+            f"files in the examples folder that MyBot did not make: {foreign}. They were never "
+            "masked. Add each one with add-example in your own terminal, then delete it"
+        )
+    return found
+
+
+def suspicious(folder: Path) -> list[str]:
+    """Name the files that may hold instructions for the AI tool."""
+    # MyBot's own words, such as rules.md, are normal in the rules of the user.
+    return [
+        _shown(path)
+        for path, text in _sent(folder)
+        if path.parent != folder and injection.find(text)
+    ]
+
+
+def warnings(folder: Path, words: Sequence[masking.Word]) -> list[str]:
+    """What the user must know about the profile before each send. Only for the user's eyes."""
+    lines = [f"Your profile: {problem}." for problem in problems(folder)]
+    for path, text in _sent(folder):
+        counts = masking.count_found(text, words)
+        number = sum(counts.get(label, 0) for label in masking.WORD_LABELS)
+        if number:
+            lines.append(f"Your profile: {_shown(path)} holds words from your list: {number}.")
+    lines += [
+        f"Your profile: {name} may hold instructions for the AI tool. Read it."
+        for name in suspicious(folder)
+    ]
+    return lines
 
 
 # ---- finding files ---------------------------------------------------------
@@ -146,7 +220,7 @@ def plan_wipe() -> WipePlan:
             plan.warnings.append(
                 f"There is no MyBot profile in {display(moved)}. If you moved it, delete that "
                 "folder yourself, or stop here and run:\n"
-                "    python -m mybot init --profile NEW_FOLDER"
+                "    python -EP -m mybot init --profile NEW_FOLDER"
             )
         elif moved not in plan.profiles:
             plan.profiles.append(moved)

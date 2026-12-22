@@ -65,7 +65,7 @@ def load_profile(folder: Path) -> dict[str, Any]:
     except (FileNotFoundError, NotADirectoryError) as exc:
         raise MybotError(
             f"There is no MyBot profile in {display(folder)}. If you moved it, run:\n"
-            "  python -m mybot init --profile NEW_FOLDER"
+            "  python -EP -m mybot init --profile NEW_FOLDER"
         ) from exc
 
 
@@ -88,7 +88,7 @@ def data_sources(data: dict[str, Any]) -> list[str]:
     if not isinstance(items, list) or not items or _list_problems("data_sources", items):
         raise MybotError(
             "profile.json: data_sources is missing or not valid. Run:\n"
-            "  python -m mybot profile check"
+            "  python -EP -m mybot profile check"
         )
     return [source for source in DATA_SOURCES if source in items]
 
@@ -99,7 +99,8 @@ def check_audience(data: dict[str, Any], audience: str) -> None:
     items = data.get("audiences")
     if not isinstance(items, list) or audience_problems(items):
         raise MybotError(
-            "profile.json: audiences is missing or not valid. Run:\n  python -m mybot profile check"
+            "profile.json: audiences is missing or not valid. Run:\n"
+            "  python -EP -m mybot profile check"
         )
     if audience not in [item["id"] for item in items]:
         raise MybotError(

@@ -14,6 +14,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 - Open in milestone 7: the mode is only skill text, so nothing technical enforces it. Its six conversations are part of the 16 fixtures.
 - Open in milestone 8: the guard works in Claude Code and Gemini CLI only, because GitHub Copilot cannot block a prompt (spec section 8). It was tried on Linux, not on Windows or macOS.
 - Open in milestone 9: no agent was made in a real Microsoft 365 account. The limits come from Microsoft's documentation (spec section 10).
+- A security review on 2026-12-22 led to one pull request with fixes for all its findings. Its tests are in `tests/test_security.py`. MyBot is not proof against prompt injection, and no text may say so.
 - Before a release: the open questions in spec section 15, and a trial in each signed-in tool.
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
@@ -46,15 +47,17 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Conventions
 
-- Python 3.10 or later, standard library only. The name model (`names` extra: onnxruntime, tokenizers) is optional, so import those packages only in `name_model.py`.
+- Python 3.11 or later, standard library only. The name model (`names` extra: onnxruntime, tokenizers) is optional, so import those packages only in `name_model.py`.
 - Must work on Windows, macOS and Linux.
-- Run as `python -m mybot <command>`. No console scripts, no `.exe`, no `shell=True`, `eval` or `exec`.
+- Run as `python -EP -m mybot <command>`, never without `-EP`: a file in the open folder could otherwise replace a module. No console scripts, no `.exe`, no `shell=True`, `eval` or `exec`.
+- Commands that an AI tool may run must not show whether a word is on the mask list, not even as a count.
+- Exact versions with hashes are in `requirements/`. CI installs only from there. See its README to update them.
 - Always set `encoding="utf-8"` for files and subprocesses. Test with `ı ş ğ İ ç ö ü`.
 - `src/mybot/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
 - Skills, and the instructions for Microsoft 365 Copilot, have one source copy in `skills/`. Run `python scripts/build_wrappers.py` after a change; never edit `wrappers/` or `.claude-plugin/` by hand.
 - A new command that only the user may run has "User only" in its help text, and goes into `USER_ONLY` in that script and into both skills.
 - Check the vendor's current documentation before writing or changing a wrapper.
-- Write the product name as "MyBot" in text and messages. Names a computer uses stay lowercase: `python -m mybot`, `lunacloud-mybot`, `~/.mybot`, the repository and the skill names.
+- Write the product name as "MyBot" in text and messages. Names a computer uses stay lowercase: `python -EP -m mybot`, `lunacloud-mybot`, `~/.mybot`, the repository and the skill names.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
 
 ## Commands

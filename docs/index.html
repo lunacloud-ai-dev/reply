@@ -1712,8 +1712,8 @@
     <ul class="tool-grid" role="list">
       <li class="tool-card"><h3>Drafts in your style</h3><p>It takes your tone from your own past replies, grouped by audience. A reply to your manager should differ from one to a friend.</p><span class="tag">Built, drafts not tested</span></li>
       <li class="tool-card"><h3>Masking on your computer</h3><p>A local command replaces the names on your list, phone numbers, addresses and other sensitive items with placeholders before you paste. It is a helper and can miss names.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>A check before every send</h3><p>You see the exact text and type <code>yes</code>. Anything else copies nothing. This step cannot be turned off.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>Names put back locally</h3><p>A second local command restores the real names in the draft and lists the spots you should check.</p><span class="tag">Built, not released</span></li>
+      <li class="tool-card"><h3>A check before every send</h3><p>You see the exact text and type <code>yes</code>. Anything else copies nothing. MyBot removes invisible characters and points out lines that look like instructions for the AI tool. This step cannot be turned off.</p><span class="tag">Built, not released</span></li>
+      <li class="tool-card"><h3>Names put back locally</h3><p>A second local command restores the real names in the draft and lists the spots you should check. It asks first if a name belongs to another message.</p><span class="tag">Built, not released</span></li>
       <li class="tool-card"><h3>Gaps marked, not guessed</h3><p>When your sources do not answer a question, the draft shows <code>[CONFIRM: ...]</code> where the fact is missing.</p><span class="tag">Built, drafts not tested</span></li>
       <li class="tool-card"><h3>Red lines</h3><p>On topics you mark as off limits, such as pricing or HR, you get a summary instead of a drafted position.</p><span class="tag">Built, drafts not tested</span></li>
       <li class="tool-card"><h3>Consent and activity log</h3><p>A local log records what you approved and when. It holds only metadata, never message text or names.</p><span class="tag">Built, not released</span></li>
@@ -1721,7 +1721,7 @@
       <li class="tool-card"><h3>Your approved AI tool</h3><p>Skills for Claude Code, Gemini CLI and GitHub Copilot in VS Code exist, and share one profile. For Microsoft 365 Copilot, you upload a masked copy of the profile to your own agent.</p><span class="tag">Built, drafts not tested</span></li>
       <li class="tool-card"><h3>English and Turkish first</h3><p>These are the first two planned languages. Turkish personal names are hard to detect, so there is an optional language model that finds them on your computer. Your own mask-word list still matters.</p><span class="tag tag-planned">Planned</span></li>
       <li class="tool-card"><h3>Your profile, your folder</h3><p>Your profile lives in a folder you can see, move or wipe. Plugin updates never change or delete it.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>Optional paste guard</h3><p>A hook, off by default, blocks a prompt that contains one of your mask words, a secret, an email address or a phone number. It targets one mistake: pasting the original text. It works in Claude Code and Gemini CLI, not in GitHub Copilot or Microsoft 365 Copilot.</p><span class="tag">Built, not released</span></li>
+      <li class="tool-card"><h3>Optional paste guard</h3><p>A hook, off by default, blocks a prompt that contains one of your mask words, a secret, an email address, or a phone, card, IBAN or Turkish ID number. It targets one mistake: pasting the original text. It works in Claude Code and Gemini CLI, not in GitHub Copilot or Microsoft 365 Copilot.</p><span class="tag">Built, not released</span></li>
     </ul>
   </section>
 
@@ -1761,11 +1761,11 @@
       <h3>The six steps</h3>
       <ol class="steps" role="list">
         <li id="step-1" tabindex="-1"><strong>Set up once.</strong> The setup skill asks for your audiences, tone and red lines, one question at a time. You give consent and add examples in your own terminal.</li>
-        <li id="step-2" tabindex="-1"><strong>Copy the message and mask it.</strong> You will run <code>python -m mybot mask</code> in your own terminal. Names will become placeholders such as <code>PERSON_1</code>.</li>
+        <li id="step-2" tabindex="-1"><strong>Copy the message and mask it.</strong> You will run <code>python -EP -m mybot mask</code> in your own terminal. Names will become placeholders such as <code>PERSON_1</code>.</li>
         <li id="step-3" tabindex="-1"><strong>Read the exact text about to be sent and type <code>yes</code>.</strong> Anything else will copy nothing.</li>
         <li id="step-4" tabindex="-1"><strong>Paste the masked text into your AI tool and get a draft.</strong> Missing facts will be marked <code>[CONFIRM: ...]</code>. Red-line topics will get a summary, not a position.</li>
-        <li id="step-5" tabindex="-1"><strong>Restore the names.</strong> You will run <code>python -m mybot restore</code> to put the real names back.</li>
-        <li id="step-6" tabindex="-1"><strong>Check the draft, edit it and send it yourself.</strong> Optionally, you will run <code>python -m mybot learn</code> with your final version.</li>
+        <li id="step-5" tabindex="-1"><strong>Restore the names.</strong> You will run <code>python -EP -m mybot restore</code> to put the real names back.</li>
+        <li id="step-6" tabindex="-1"><strong>Check the draft, edit it and send it yourself.</strong> Optionally, you will run <code>python -EP -m mybot learn</code> with your final version.</li>
       </ol>
     </section>
 
@@ -1819,7 +1819,7 @@
       <div class="callout-warn"><p><strong>Do not run <code>pip install mybot</code>.</strong> That name on PyPI belongs to a different, unrelated package.</p></div>
       <h3>What the plan requires</h3>
       <ul>
-        <li>Python 3.10 or later.</li>
+        <li>Python 3.11 or later.</li>
         <li>Windows, macOS or Linux.</li>
         <li>Only the Python standard library. A language model that finds names is an optional extra, with a one-time download of 440 MB.</li>
         <li>Two parts: a Python package that you install separately, and a wrapper for your AI tool.</li>
@@ -1834,21 +1834,21 @@
         <table role="table" class="commands-table">
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">What it will do</th><th scope="col" role="columnheader">Who will run it</th></tr></thead>
           <tbody role="rowgroup">
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot init</code></th><td role="cell">Create the config and folders, or change a setting</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot init --interactive</code></th><td role="cell">Ask the setup questions in the terminal, for Microsoft 365 Copilot</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent grant</code></th><td role="cell">Show the warning, ask for typed confirmation and log it</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent check --tool T</code></th><td role="cell">Report whether your consent is valid</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent revoke</code></th><td role="cell">Log that you withdraw consent</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot mask</code></th><td role="cell">Mask the clipboard, a file or standard input, then copy the result after you type <code>yes</code></td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot names</code></th><td role="cell">Install or remove the optional language model that finds names</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot restore</code></th><td role="cell">Put the names back in a draft and list the spots to check</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot add-example --audience A</code></th><td role="cell">Mask and store one of your real replies, or with <code>--decision</code> a past decision and your reasoning</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot learn --audience A</code></th><td role="cell">Mask and store your edited final version</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot profile check</code></th><td role="cell">Compare the profile version and list missing fields</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot log ...</code></th><td role="cell">Show, count, verify, export and report on the log, metadata only</td><td role="cell">You or the AI tool. <code>anchor</code>, <code>export</code> and <code>reindex</code>: you only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot export --tool m365</code></th><td role="cell">Mask your profile, show it, and write it for upload to Microsoft 365 Copilot</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot compact</code></th><td role="cell">Propose near-duplicate examples to remove, then ask</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot wipe</code></th><td role="cell">Delete your data after typed confirmation, but keep the log, its key and any anchor setting</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot init</code></th><td role="cell">Create the config and folders, or change a setting</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot init --interactive</code></th><td role="cell">Ask the setup questions in the terminal, for Microsoft 365 Copilot</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot consent grant</code></th><td role="cell">Show the warning, ask for typed confirmation and log it</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot consent check --tool T</code></th><td role="cell">Report whether your consent is valid</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot consent revoke</code></th><td role="cell">Log that you withdraw consent</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot mask</code></th><td role="cell">Mask the clipboard, a file or standard input, then copy the result after you type <code>yes</code></td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot names</code></th><td role="cell">Install or remove the optional language model that finds names</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot restore</code></th><td role="cell">Put the names back in a draft and list the spots to check</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot add-example --audience A</code></th><td role="cell">Mask and store one of your real replies, or with <code>--decision</code> a past decision and your reasoning</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot learn --audience A</code></th><td role="cell">Mask and store your edited final version</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot profile check</code></th><td role="cell">Compare the profile version and list missing fields</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot log ...</code></th><td role="cell">Show, count, verify, export and report on the log, metadata only</td><td role="cell">You or the AI tool. <code>anchor</code>, <code>export</code> and <code>reindex</code>: you only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot export --tool m365</code></th><td role="cell">Mask your profile, show it, and write it for upload to Microsoft 365 Copilot</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot compact</code></th><td role="cell">Propose near-duplicate examples to remove, then ask</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot wipe</code></th><td role="cell">Delete your data after typed confirmation, but keep the log, its key and any anchor setting</td><td role="cell">You only</td></tr>
           </tbody>
         </table>
       </div>
@@ -1865,6 +1865,7 @@
         <li><strong>Turkish suffixes will need your eye.</strong> When a restored name carries a suffix, MyBot will list the spot for you to fix.</li>
         <li><strong>Examples are sent again.</strong> They are stored masked, but your AI tool will receive them with later drafts. A name you miss once is sent each time, until you delete that file.</li>
         <li><strong>You can delete your data.</strong> <code>wipe</code> deletes what MyBot stored on your computer, except the log and the optional name model. It cannot delete backups, or text your AI tool has received, such as a file you uploaded to an agent.</li>
+        <li><strong>A message can try to mislead the AI tool.</strong> It can hold instructions, also hidden ones. MyBot points out common ones and limits what the AI tool can do, but no tool can rule this out. Read every draft before you send it.</li>
         <li><strong>MyBot will not send messages.</strong> Version 1 will have no Outlook or Teams connector.</li>
         <li><strong>Rules for the AI tool have limits.</strong> The skills tell the AI tool never to run the “You only” commands or read your private folder, and add rules where the tool allows it: Claude Code refuses the usual forms while a skill is active, Gemini CLI refuses them always, and VS Code can only ask you first. That is not a security boundary.</li>
         <li><strong>MyBot cannot stop you from pasting the original text.</strong> An optional paste guard, off by default, catches some of these mistakes in Claude Code and Gemini CLI. GitHub Copilot has no way to block a prompt, and Microsoft 365 Copilot runs nothing on your computer. The guard can miss names, and it does not check most files.</li>

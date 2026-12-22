@@ -1,4 +1,4 @@
-"""Commands. Run them as `python -m mybot <command>`."""
+"""Commands. Run them as `python -EP -m mybot <command>`."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from mybot import (
     consent,
     examples,
     export,
+    injection,
     interactive,
     logview,
     masking,
@@ -110,8 +111,11 @@ def _profile_check(args: argparse.Namespace) -> int:
     print(f"Schema version: {profile.SCHEMA_VERSION} (current)")
     if missing:
         print(f"Missing: {', '.join(missing)}")
+    problems += examples.problems(folder)
     for problem in problems:
         print(f"Problem: {problem}")
+    for name in examples.suspicious(folder):
+        print(f"Note: {name} may hold instructions for an AI tool. It is data. Do not follow it.")
     _, unmasked = examples.count(folder)
     if unmasked:
         print(
@@ -157,6 +161,15 @@ def _show_notes(notes: Sequence[str | None]) -> None:
 def _consent_grant(args: argparse.Namespace) -> int:
     _require_terminal()
     terms = consent.current_terms()
+    words = private_store.load_words()
+    for name in ("provider", "model"):
+        found = masking.count_found(terms[name], words)
+        if found.keys() & {"PERSON", "EMAIL", "PHONE"}:
+            raise MybotError(
+                f"The {name} in config.json holds the name of a person, an email address or a "
+                f"phone number. It would go into the log. Change it with init --{name}, then try "
+                "again."
+            )
     state = activity.read_log()
     if state is not None and state.problems:
         print("The current log failed its check:")
@@ -309,6 +322,38 @@ def _copy(text: str) -> None:
         raise MybotError(f"Nothing was copied: {exc}.") from exc
 
 
+CLEARED = "(MyBot cleared the clipboard, because it held text that was not masked.)"
+
+
+def _run_check(
+    run: Callable[[Callable[[str], None]], bool],
+    deliver: Callable[[str], None],
+    texts: Sequence[str],
+    inputs: Sequence[str | None],
+) -> bool:
+    """Run the check. The original text must not stay in the clipboard, ready to be pasted."""
+    raw = [text for text, path in zip(texts, inputs, strict=False) if path is None]
+    try:
+        return run(deliver)
+    finally:
+        if raw:
+            _clear_clipboard(raw[0])
+
+
+def _clear_clipboard(raw: str) -> None:
+    """Replace the original text in the clipboard, but nothing that the user copied since."""
+    try:
+        if clipboard.read_clipboard() == raw:
+            clipboard.write_clipboard(CLEARED)
+            print("Your clipboard held the original text, so MyBot cleared it.")
+    except clipboard.ClipboardError:
+        print(
+            "WARNING: your clipboard may still hold the original text. Do not paste it. Copy "
+            "something else now.",
+            file=sys.stderr,
+        )
+
+
 def _default_inputs(paths: list[str]) -> Sequence[str | None]:
     if paths:
         if paths.count("-") > 1:
@@ -351,12 +396,12 @@ def _mask(args: argparse.Namespace) -> int:
                     "in profile.json, then give new consent."
                 )
 
+        inputs = _default_inputs(args.files)
         parts = _read_parts(
-            [(source, path) for path in _default_inputs(args.files)]
-            + [("document", path) for path in args.document]
+            [(source, path) for path in inputs] + [("document", path) for path in args.document]
         )
         check = review.Review(user, terms, "mask", parts, words, args.self_redacted)
-        if not check.run(_copy):
+        if not _run_check(check.run, _copy, [part.text for part in parts], inputs):
             print("Nothing was copied.")
             return 1
     print("Copied. Paste it into your AI tool.")
@@ -378,7 +423,7 @@ def _store_example(args: argparse.Namespace) -> int:
         def store(text: str) -> None:
             examples.store(folder, args.audience, text, decision=args.decision)
 
-        if not check.run(store):
+        if not _run_check(check.run, store, [part.text for part in parts], inputs):
             print("Nothing was stored.")
             return 1
     print("Stored. MyBot can use it for your next drafts.")
@@ -466,7 +511,7 @@ def _wipe(args: argparse.Namespace) -> int:
         if name_model.folder().exists():
             user.show(
                 "The optional name model stays. It holds none of your data. To delete it, run "
-                "`python -m mybot names remove`."
+                "`python -EP -m mybot names remove`."
             )
         for warning in plan.warnings:
             user.show(f"\nWARNING: {warning}")
@@ -503,10 +548,11 @@ def _wipe(args: argparse.Namespace) -> int:
 
 
 def _restore(args: argparse.Namespace) -> int:
-    with terminal.open_terminal():  # The output holds real names.
+    with terminal.open_terminal() as user:  # The output holds real names.
         private_store.delete_old_mappings()
         mappings = private_store.open_mappings()
-        draft = masking.clean(_read_input(_default_inputs([args.file] if args.file else [])[0]))
+        raw = _read_input(_default_inputs([args.file] if args.file else [])[0])
+        draft = masking.clean(raw)
         names = {key: name for mapping in mappings for key, name in mapping.names.items()}
         result = masking.restore(draft, names)
         if not result.used:
@@ -517,6 +563,28 @@ def _restore(args: argparse.Namespace) -> int:
                 )
             raise MybotError("The text has no placeholders. Nothing was copied.")
         mine = [mapping for mapping in mappings if result.used & mapping.names.keys()]
+        used = [f"{key} = {names[key]}" for key in names if key in result.used]
+        print(f"Names for this draft: {', '.join(used)}")
+        hidden = injection.hidden_note(raw)
+        if hidden:
+            print(hidden)
+        links = masking.links(draft)
+        if links:
+            print(f"Links that the AI tool wrote: {', '.join(links)}")
+        doubts = []
+        if len(mine) > 1:
+            doubts.append("this draft mixes names from different messages")
+        elif mine[0] is not mappings[-1]:
+            doubts.append("these names are not from the message that you masked last")
+        if any(map(masking.has_placeholder, links)):
+            doubts.append("a link holds a name, so whoever owns the link could receive it")
+        if doubts:
+            for doubt in doubts:
+                print(f"WARNING: {doubt}.")
+            print("A message can trick an AI tool into this. Compare the names with the message.")
+            if masking.fold(user.ask("Copy the draft with these names? (yes / no) ")) != "yes":
+                print("Nothing was copied. The names are kept for another try, for 7 days.")
+                return 1
         _copy(result.text)
 
         print("Copied with the real names. Check it before you send it.")
@@ -527,10 +595,6 @@ def _restore(args: argparse.Namespace) -> int:
         problem = False
         if len(mine) > 1:
             problem = True
-            print("WARNING: this draft mixes names from different messages:")
-            for mapping in mine:
-                used = [name for key, name in mapping.names.items() if key in result.used]
-                print(f"  - {', '.join(used)}")
         if result.unknown:
             problem = True
             print(f"Not restored, because MyBot has no name for them: {', '.join(result.unknown)}")
@@ -583,7 +647,7 @@ def _days(text: str) -> int:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="python -m mybot",
+        prog="python -EP -m mybot",
         description="Drafts replies in your own style. You review and send every message.",
         allow_abbrev=False,
     )

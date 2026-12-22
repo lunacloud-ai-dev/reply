@@ -112,7 +112,7 @@ class ModelTest(CommandTest):
         self.assertEqual(self.install()[0], 0)
         code, out = self.mask("Dün Mert Uygun'u aradı, mert Corvessa'da.", "yes")
         self.assertEqual(code, 0, out)
-        self.assertRegex(self.board, r"^Dün PERSON_\d'u aradı, PERSON_\d ORGANIZATION_\d'da\.$")
+        self.assertRegex(self.copied(), r"^Dün PERSON_\d'u aradı, PERSON_\d ORGANIZATION_\d'da\.$")
         self.assertIn("still misses some", out)
 
     def test_names_cover_whole_words_and_places_are_left(self) -> None:

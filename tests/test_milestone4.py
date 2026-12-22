@@ -68,7 +68,7 @@ class StoreTest(ExampleTest):
             for item in SECRET_TEXT:
                 self.assertNotIn(item, text)
         self.assertEqual(self.mappings(), [])
-        self.assertEqual(self.board, TURKISH, "nothing is copied")
+        self.assertEqual(self.board, cli.CLEARED, "nothing is copied, and the original goes")
         self.assertFalse((self.root / "private" / "placeholder-numbers.json").exists())
 
     def test_the_user_sees_exactly_what_is_stored(self) -> None:
@@ -210,6 +210,8 @@ READERS = {
     "name_model._open",  # The files of the name model, checked by their SHA-256.
     "name_model.install",  # Opens to write.
     "examples.near_duplicates",  # Text that is masked and approved already.
+    "examples._sent",  # The same text. Only counts and file names leave it.
+    "cli._clear_clipboard",  # Compares the clipboard with a text that was read before.
 }
 KEYBOARD = {"cli._confirmed", "terminal.Terminal.ask"}
 # Restore takes a draft with placeholders and gives the user, not an AI tool, the real names.
@@ -266,14 +268,14 @@ class InputPathTest(ExampleTest):
         parser_only = {"cli._add_masking"}  # A variable with the same name.
         self.assertEqual(uses("mask") - parser_only, {"review.Review._mask"})
         # What leaves is the clipboard, a stored example or an export.
-        self.assertEqual(uses("write_clipboard"), {"cli._copy"})
+        self.assertEqual(uses("write_clipboard"), {"cli._copy", "cli._clear_clipboard"})
         self.assertEqual(uses("_copy"), {"cli._mask", "cli._restore"})
         self.assertEqual(uses("store"), {"cli._store_example", "cli._store_example.store"})
         self.assertEqual(uses("write_export"), {"cli._export"})
 
     def inputs(self, parser: argparse.ArgumentParser) -> Iterator[list[str]]:
         """Return arguments that reach every input of a command, whatever it is called."""
-        (self.home / "note.txt").write_text(ENGLISH, encoding="utf-8")
+        (self.home / "note.txt").write_text(ENGLISH, encoding="utf-8", newline="\r\n")
         required: list[str] = []
         optional: list[list[str]] = [[]]
         for action in parser._actions:
@@ -313,8 +315,8 @@ class InputPathTest(ExampleTest):
         example = self.profile / "examples" / "boss" / "0123456789abcdef.md"
         self.raw = [path, self.profile / "rules.md", example]
         example.parent.mkdir(parents=True)
-        example.write_text(ENGLISH, encoding="utf-8")
-        self.raw[1].write_text(TURKISH, encoding="utf-8")
+        example.write_text(ENGLISH, encoding="utf-8", newline="\r\n")
+        self.raw[1].write_text(TURKISH, encoding="utf-8", newline="\r\n")
         audiences = [{"id": "boss", "label": "Priya", "tone": "Kestrel"}]
         data |= {"data_sources": ["email", "teams", "document"], "languages": ["en"]}
         data |= {"audiences": audiences, "first_move": "Ask Ayşe Yılmaz."}
@@ -378,7 +380,11 @@ class InputPathTest(ExampleTest):
                             self.assertEqual(code, 1 if fails else 0, out)
                             self.assertEqual(bool(self.mappings()), name == ("mask",) and not fails)
                             if fails:
-                                self.assertEqual(self.board, ENGLISH)
+                                # What came from the clipboard must not stay there.
+                                from_file = args[-1:] == ["note.txt"] and "--document" not in args
+                                untouched = from_file or name == ("export",)
+                                left = ENGLISH if untouched else cli.CLEARED
+                                self.assertEqual(self.board, left)
                                 self.assertEqual(self.stored(), [example])
                                 self.assertFalse(export.path().exists())
                                 self.assertNotIn("self-redacted", out)
@@ -401,7 +407,7 @@ class InputPathTest(ExampleTest):
             ["wipe"],
         ):
             result = subprocess.run(
-                [sys.executable, "-m", "mybot", *args],
+                [sys.executable, "-EP", "-m", "mybot", *args],
                 input="wipe\nPriya\nyes\n",
                 capture_output=True,
                 encoding="utf-8",

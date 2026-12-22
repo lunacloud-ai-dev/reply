@@ -29,7 +29,12 @@
       "PowerShell(*.mybot\\private*)",
       "PowerShell(*.mybot/private*)",
       "Read(~/.mybot/private/**)",
-      "Edit(~/.mybot/private/**)"
+      "Edit(~/.mybot/private/**)",
+      "Edit(~/.mybot/log/**)",
+      "Bash(*import mybot*)",
+      "Bash(*from mybot*)",
+      "PowerShell(*import mybot*)",
+      "PowerShell(*from mybot*)"
     ]
   }
 }

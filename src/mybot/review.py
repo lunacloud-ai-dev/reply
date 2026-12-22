@@ -6,12 +6,22 @@ export is stored too, and sent when the user uploads it.
 
 from __future__ import annotations
 
+import secrets
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from mybot import activity, config, examples, export, masking, name_model, private_store
+from mybot import (
+    activity,
+    config,
+    examples,
+    export,
+    injection,
+    masking,
+    name_model,
+    private_store,
+)
 from mybot.config import MybotError, display
 from mybot.terminal import Terminal
 
@@ -51,6 +61,8 @@ class Review:
     # The number of examples in an export.
     examples: int = 0
     detector: masking.NameDetector = field(default_factory=name_model.detector)
+    # Marks where the text starts and ends. The sender cannot know it, so cannot fake an end.
+    code: str = field(default_factory=lambda: secrets.token_hex(4))
 
     @property
     def _stores(self) -> bool:
@@ -69,7 +81,7 @@ class Review:
                 reason = str(exc) if isinstance(exc, MybotError) else type(exc).__name__
                 self._log("error", None)
                 raise MybotError(f"Masking failed, so nothing was {done}: {reason}") from None
-            text = self._final(joined(masked.texts))
+            text = self._whole(masked)
             self._show(masked, text)
             answer = masking.fold(self.terminal.ask("> "))
             if answer == "edit":
@@ -91,8 +103,16 @@ class Review:
         allocate = _count_from(len(known)) if self._stores else private_store.allocate
         return masking.mask(texts, self.words, allocate, known, self.detector)
 
+    def _whole(self, masked: masking.Masked) -> str:
+        """Return exactly what is copied or stored."""
+        if self._stores:
+            return self._final(masked.texts[0])
+        return framed(
+            [(p.source, t) for p, t in zip(self.parts, masked.texts, strict=True)], self.code
+        )
+
     def _final(self, text: str) -> str:
-        """Return the masked text as it is copied or stored."""
+        """Return one masked text without the lines around it."""
         return masking.unnumbered(text) if self._stores else text
 
     def _show(self, masked: masking.Masked, text: str) -> None:
@@ -105,9 +125,11 @@ class Review:
             show(f"\nThis is the data you are about to send to {tool}:\n")
             show(masking.highlight(text, self.terminal.mark) if not self.self_redacted else text)
             show(f"\nYour profile and {number} examples are sent with it: {display(folder)}\n")
+            for line in examples.warnings(folder, self.words):
+                show(f"WARNING: {line}")
         elif self.audience is None:
             show(f"\nThis is the data you are about to export for {tool}:\n")
-            show(masking.unnumbered(joined(masked.texts), self.terminal.mark))
+            show(masking.unnumbered(masked.texts[0], self.terminal.mark))
             show(
                 f"\nIt holds your profile and {self.examples} examples. It is written to "
                 f"{display(export.path())}. Nothing is sent now, but {tool} receives it when you "
@@ -116,7 +138,7 @@ class Review:
             )
         else:
             show("\nThis is the data you are about to store as an example:\n")
-            show(masking.unnumbered(joined(masked.texts), self.terminal.mark))
+            show(masking.unnumbered(masked.texts[0], self.terminal.mark))
             show(
                 f"\nIt is stored in {display(folder / 'examples' / self.audience)}. Nothing is "
                 f"sent now, but {tool} receives it later, when you draft for this audience.\n"
@@ -136,7 +158,28 @@ class Review:
             possible = masking.possible_names(masked.texts)
             if possible:
                 show(f"Could be names: {', '.join(possible)}")
+        self._warn(masked)
         show(f"\n{_RESPONSIBILITY}\n\n{_ASK_STORE if self._stores else _ASK_SEND}")
+
+    def _warn(self, masked: masking.Masked) -> None:
+        """Point out what may be there to mislead the user or the AI tool."""
+        show = self.terminal.show
+        mixed = masking.mixed_words(masked.texts)
+        if mixed:
+            show(f"WARNING: letters of two alphabets in one word: {', '.join(mixed)}")
+        for number, part in enumerate(self.parts, 1):
+            where = f"Text {number}: " if len(self.parts) > 1 else ""
+            hidden = injection.hidden_note(part.text)
+            if hidden:
+                show(f"{where}{hidden}")
+            findings = injection.find(part.text)
+            if findings:
+                show(
+                    f"WARNING: {where}this may hold instructions for the AI tool. Read these "
+                    "lines. If they do not belong there, type edit to remove them, or no to stop:"
+                )
+                for finding in findings:
+                    show(f"  - line {finding.line} {finding.kind}")
 
     def _edit(self, masked: masking.Masked) -> None:
         """Change the raw texts or the word list. The whole check then runs again."""
@@ -180,8 +223,7 @@ class Review:
             show("Nothing changed.")
 
     def _approve(self, masked: masking.Masked, text: str, deliver: Callable[[str], None]) -> None:
-        keep = bool(masked.names) and not self._stores
-        mapping = private_store.save_mapping(masked.names) if keep else None
+        mapping = None if self._stores else private_store.save_mapping(masked.names)
         try:
             self._log("yes", masked)
             deliver(text)
@@ -218,10 +260,13 @@ def _count_from(used: int) -> masking.Allocate:
     return lambda labels: range(used + 1, used + 1 + len(labels))
 
 
-def joined(texts: list[str]) -> str:
-    """Join several texts under neutral headings. A file name could hold a real name."""
-    if len(texts) == 1:
-        return texts[0]
-    return "\n\n".join(
-        f"--- Text {number} of {len(texts)} ---\n{text}" for number, text in enumerate(texts, 1)
-    )
+def framed(texts: list[tuple[str, str]], code: str) -> str:
+    """Put each text between lines with a code, so the AI tool can tell where the data ends.
+
+    A text can hold a line that looks like one of these, but not with the code of this message.
+    """
+    blocks = [
+        f"--- MyBot {code}: text {number} of {len(texts)}, {source} ---\n{text}"
+        for number, (source, text) in enumerate(texts, 1)
+    ]
+    return "\n\n".join(blocks) + f"\n--- MyBot {code}: end ---"
