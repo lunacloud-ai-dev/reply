@@ -105,6 +105,11 @@ _KINDS: dict[str, dict[str, Callable[[object], bool]]] = {
     },
     "grant": _APPROVAL,
     "revoke": _APPROVAL,
+    # Written before anything is deleted. The numbers say how many there were.
+    "wipe": {
+        "examples": lambda v: _count(v, 0),
+        "mappings": lambda v: _count(v, 0),
+    },
     "new_log": {
         "log": lambda v: _count(v, 2),
         "replaces": lambda v: _count(v, 1),
@@ -481,8 +486,8 @@ def prepare() -> None:
 def append(kind: str, payload: dict[str, Any], *, replace_damaged: bool = False) -> str | None:
     """Write one entry and return a note for the user, if there is one.
 
-    If this raises, nothing was logged and the caller must not go on. Only new consent may set
-    `replace_damaged`, which starts a new log when the current one fails its check.
+    If this raises, nothing was logged and the caller must not go on. Only new consent and a
+    wipe may set `replace_damaged`, which starts a new log when the current one fails its check.
     """
     _check_payload(kind, payload)
     with _locked():

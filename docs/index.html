@@ -1669,7 +1669,7 @@
 <main class="page-main">
   <section class="hero" aria-labelledby="main-content">
     <div class="hero-copy">
-      <p class="status-pill"><span class="tag tag-planned">Planned</span> In early development. The local commands for consent, the activity log, masking and restoring exist. MyBot cannot draft replies yet.</p>
+      <p class="status-pill"><span class="tag tag-planned">Planned</span> In early development. The local commands for consent, the activity log, masking, restoring, storing examples and deleting your data exist. MyBot cannot draft replies yet.</p>
       <h1 id="main-content" tabindex="-1">Replies in your style.<br><span>You send them.</span></h1>
       <p class="lead">MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.</p>
       <div class="callout-warn notice">
@@ -1717,7 +1717,7 @@
       <li class="tool-card"><h3>Gaps marked, not guessed</h3><p>When your sources do not answer a question, the draft will show <code>[CONFIRM: ...]</code> where the fact is missing.</p><span class="tag tag-planned">Planned</span></li>
       <li class="tool-card"><h3>Red lines</h3><p>On topics you mark as off limits, such as pricing or HR, you will get a summary instead of a drafted position.</p><span class="tag tag-planned">Planned</span></li>
       <li class="tool-card"><h3>Consent and activity log</h3><p>A local log records what you approved and when. It holds only metadata, never message text or names.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>Learning from your edits</h3><p>You will be able to save your final version as a new masked example, so later drafts can come closer to how you write.</p><span class="tag tag-planned">Planned</span></li>
+      <li class="tool-card"><h3>Learning from your edits</h3><p>A local command saves your final version as a new masked example, after you have seen it and typed <code>yes</code>. Later drafts will be able to use it.</p><span class="tag">Built, not released</span></li>
       <li class="tool-card"><h3>Your approved AI tool</h3><p>First planned tools: Claude Code, Gemini CLI and GitHub Copilot in VS Code. Microsoft 365 Copilot comes in the last milestone.</p><span class="tag tag-planned">Planned</span></li>
       <li class="tool-card"><h3>English and Turkish first</h3><p>These are the first two planned languages. Turkish personal names are hard to detect, so your own mask-word list will matter most.</p><span class="tag tag-planned">Planned</span></li>
       <li class="tool-card"><h3>Your profile, your folder</h3><p>Your profile will live in a folder you can see, move or wipe. Plugin updates will never change or delete it.</p><span class="tag tag-planned">Planned</span></li>
@@ -1829,7 +1829,7 @@
 
     <section id="commands" tabindex="-1" class="doc-section">
       <h2>Commands <span class="tag tag-planned">Planned</span></h2>
-      <p>Only <code>init</code>, <code>profile check</code>, <code>consent</code>, <code>mask</code>, <code>restore</code> and <code>log</code> exist so far, and they are not released yet. “You only” means that the AI tool must never run the command, either because it handles real names or because the decision is yours.</p>
+      <p>All of these except <code>export --tool m365</code> exist, but they are not released yet. “You only” means that the AI tool must never run the command, either because it handles real names or because the decision is yours.</p>
       <div class="table-wrap" role="region" aria-label="Planned commands" tabindex="0">
         <table role="table" class="commands-table">
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">What it will do</th><th scope="col" role="columnheader">Who will run it</th></tr></thead>
@@ -1840,7 +1840,7 @@
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent revoke</code></th><td role="cell">Log that you withdraw consent</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot mask</code></th><td role="cell">Mask the clipboard, a file or standard input, then copy the result after you type <code>yes</code></td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot restore</code></th><td role="cell">Put the names back in a draft and list the spots to check</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot add-example --audience A</code></th><td role="cell">Mask and store one of your real replies</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot add-example --audience A</code></th><td role="cell">Mask and store one of your real replies, or with <code>--decision</code> a past decision and your reasoning</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot learn --audience A</code></th><td role="cell">Mask and store your edited final version</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot profile check</code></th><td role="cell">Compare the profile version and list missing fields</td><td role="cell">You or the AI tool</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot log ...</code></th><td role="cell">Show, count, verify, export and report on the log, metadata only</td><td role="cell">You or the AI tool. <code>anchor</code>, <code>export</code> and <code>reindex</code>: you only</td></tr>
@@ -1861,6 +1861,8 @@
         <li><strong>If masking fails, MyBot will stop.</strong> It will not fall back to the raw text.</li>
         <li><strong>The name mapping will stay on your computer,</strong> in <code>~/.mybot/private/</code>. The AI tool must never read that folder. The mapping will be deleted after a successful restore.</li>
         <li><strong>Turkish suffixes will need your eye.</strong> When a restored name carries a suffix, MyBot will list the spot for you to fix.</li>
+        <li><strong>Examples are sent again.</strong> They are stored masked, but your AI tool will receive them with later drafts. A name you miss once is sent each time, until you delete that file.</li>
+        <li><strong>You can delete your data.</strong> <code>wipe</code> deletes what MyBot stored on your computer, except the log. It cannot delete backups, or text your AI tool has received.</li>
         <li><strong>MyBot will not send messages.</strong> Version 1 will have no Outlook or Teams connector.</li>
         <li><strong>MyBot cannot stop you from pasting the original text.</strong> An optional paste guard is planned, off by default.</li>
         <li><strong>If your company blocks Python, nothing can be masked.</strong> Real names would go to the AI provider, and there would be no log. MyBot will ask for a clear yes first, and stop without one.</li>
@@ -1872,13 +1874,13 @@
 
     <section id="roadmap" tabindex="-1" class="doc-section">
       <h2>Roadmap</h2>
-      <p>Milestones 1 to 3 are built. Milestone 4 is next. Work will stop for review after each one. There are no dates.</p>
+      <p>Milestones 1 to 4 are built; milestone 4 is waiting for review. Milestone 5 is next. Work will stop for review after each one. There are no dates.</p>
       <ol class="roadmap" role="list">
         <li class="roadmap-item"><h3>1. Config, folders and profile schema <span class="tag">Built</span></h3><p>A moved profile is found, and a missing or broken config gives a clear message.</p></li>
         <li class="roadmap-item"><h3>2. Consent and activity log <span class="tag">Built</span></h3><p>Changes to log entries are detected. A new tool, model or data source needs new consent.</p></li>
         <li class="roadmap-item"><h3>3. Mask, check before sending, restore <span class="tag">Built</span></h3><p>Nothing reaches the clipboard without a typed <code>yes</code>.</p></li>
-        <li class="roadmap-item"><h3>4. Examples, learn, compact and wipe <span class="tag">Next, not started</span></h3><p>Every way to add text will go through masking, and will stop if masking fails.</p></li>
-        <li class="roadmap-item"><h3>5. Setup and draft skills in Claude Code <span class="tag tag-planned">Planned</span></h3><p>A new user will be able to go from install to a first draft.</p></li>
+        <li class="roadmap-item"><h3>4. Examples, learn, compact and wipe <span class="tag">Built</span></h3><p>Every way to add text goes through masking, and stops if masking fails.</p></li>
+        <li class="roadmap-item"><h3>5. Setup and draft skills in Claude Code <span class="tag">Next, not started</span></h3><p>A new user will be able to go from install to a first draft.</p></li>
         <li class="roadmap-item"><h3>6. Gemini CLI and Copilot wrappers <span class="tag tag-planned">Planned</span></h3><p>The same profile will work in both.</p></li>
         <li class="roadmap-item"><h3>7. No-Python mode <span class="tag tag-planned">Planned</span></h3><p>For companies that block Python. It will need explicit confirmation, and every draft will show that data reduction is off.</p></li>
         <li class="roadmap-item"><h3>8. Paste guard <span class="tag tag-planned">Planned</span></h3><p>A prompt with a mask word will be blocked in each supported tool.</p></li>

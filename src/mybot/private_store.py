@@ -43,7 +43,7 @@ def _numbers_path() -> Path:
 
 
 @contextlib.contextmanager
-def _locked() -> Iterator[None]:
+def locked() -> Iterator[None]:
     config.ensure_private_folder(config.private_dir())
     config.ensure_private_folder(mappings_dir())
     with contextlib.ExitStack() as stack:
@@ -99,7 +99,7 @@ def load_words() -> list[Word]:
 
 
 def add_word(label: str, text: str) -> None:
-    with _locked():
+    with locked():
         data = _read_words()
         entries = data.setdefault(label, [])
         if text not in entries:
@@ -109,7 +109,7 @@ def add_word(label: str, text: str) -> None:
 
 def create_words_file() -> None:
     """Give the user a file to fill in. Never change one that exists."""
-    with _locked():
+    with locked():
         if not words_path().exists():
             config.write_json(words_path(), _read_words())
 
@@ -123,7 +123,7 @@ def _is_number(value: object) -> bool:
 
 def allocate(labels: Sequence[str]) -> list[int]:
     """Return a new number for each label."""
-    with _locked():
+    with locked():
         path = _numbers_path()
         try:
             last = config.read_json_object(path)
@@ -151,7 +151,7 @@ class Mapping:
 
 
 def save_mapping(names: dict[str, str]) -> Mapping:
-    with _locked():
+    with locked():
         path = mappings_dir() / f"{secrets.token_hex(8)}.json"
         created = datetime.now(timezone.utc).isoformat(timespec="seconds")
         config.write_json(path, {"mapping_version": _VERSION, "created": created, "names": names})
@@ -159,7 +159,7 @@ def save_mapping(names: dict[str, str]) -> Mapping:
 
 
 def delete_old_mappings() -> None:
-    with _locked():
+    with locked():
         limit = datetime.now(timezone.utc) - KEEP_MAPPINGS
         for path in mappings_dir().iterdir():
             # The file's own time also covers damaged files and what a crash left behind.
@@ -170,7 +170,7 @@ def delete_old_mappings() -> None:
 
 def open_mappings() -> list[Mapping]:
     """Return every mapping that was not restored yet."""
-    with _locked():
+    with locked():
         mappings = []
         for path in sorted(mappings_dir().glob("*.json")):
             data = config.read_json_object(path)

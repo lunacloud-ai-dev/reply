@@ -93,6 +93,21 @@ def data_sources(data: dict[str, Any]) -> list[str]:
     return [source for source in DATA_SOURCES if source in items]
 
 
+def check_audience(data: dict[str, Any], audience: str) -> None:
+    """Refuse an audience that is not in the profile. Its id is used as a folder name."""
+    _require_version(data)
+    items = data.get("audiences")
+    if not isinstance(items, list) or _audience_problems(items):
+        raise MybotError(
+            "profile.json: audiences is missing or not valid. Run:\n  python -m mybot profile check"
+        )
+    if audience not in [item["id"] for item in items]:
+        raise MybotError(
+            'There is no such audience. Use an "id" from "audiences" in profile.json, or add '
+            "the audience there first."
+        )
+
+
 def check_profile(data: dict[str, Any]) -> tuple[list[str], list[str]]:
     """Return the missing fields, and the problems in the others.
 

@@ -48,7 +48,7 @@ def open_terminal() -> Iterator[Terminal]:
     """
     if not (sys.stdout and sys.stdout.isatty()):
         raise MybotError(
-            "This shows real names and needs your answer, so run it in your own terminal and not "
+            "This can show real names or needs your answer, so run it in your own terminal and not "
             "through an AI tool. Do not redirect its output. On Windows, use PowerShell or "
             "Windows Terminal instead of Git Bash."
         )

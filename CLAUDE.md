@@ -8,8 +8,8 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Current state
 
-- Milestones 1 (config, folders, profile format) and 2 (consent and activity log) are approved. Milestone 3 (masking, check before sending, restore) is built and waiting for review. Next, after approval: milestone 4 (spec section 12).
-- Open in milestone 3: which language model finds Turkish names (spec section 15).
+- Milestones 1 (config, folders, profile format), 2 (consent and activity log) and 3 (masking, check before sending, restore) are approved and merged. Milestone 4 (examples, learn, compact, wipe) is built and waiting for review. Next, after approval: milestone 5 (spec section 12).
+- Still open from milestone 3: which language model finds Turkish names (spec section 15).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 
@@ -36,6 +36,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 - Never run `mask`, `restore`, `add-example`, `learn` or `export` on real user data, and never read `~/.mybot/`. In tests, use a temporary home folder and invented data.
 - Never put real names, emails or company data in code, tests, commits or issues.
 - Ask the owner before pushing, making the repository public, publishing a release or adding a dependency.
+- A new way to read text must go through `_read_parts` and `review.Review`. `InputPathTest` in `tests/test_milestone4.py` runs every command and fails if one does not.
 - Do not weaken a test or a rule above to make something pass. Report it instead.
 
 ## Conventions
