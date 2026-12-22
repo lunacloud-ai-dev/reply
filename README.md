@@ -1,2 +1,157 @@
 # mybot
-MyBot is an AI assistant bot preparing draft replies for mails and messages on behalf of the user according to user tone&amp;style and the context appyling basic data redaction for PII.
+
+mybot drafts email and Teams replies in your own style, using your examples and sources. You review and send every message.
+
+**Status:** In design. Nothing is built yet, so there is nothing to install or run today.
+
+> **Your responsibility**
+>
+> mybot's data reduction is only a helper. It can miss names and does not guarantee privacy. You are fully responsible for how you use mybot, including complying with your company's policies and checking every draft before you send it. mybot does not check or guarantee compliance.
+
+## What it will do (planned)
+
+- Draft replies in your tone for each audience, such as your manager or a customer.
+- Mask names on your computer before text goes to your AI tool, and restore them in the draft.
+- Show you the exact text first, and copy it only after you type `yes`.
+- Mark missing facts as `[CONFIRM: ...]` instead of inventing them.
+- Summarize topics you set as red lines, without drafting a position.
+
+mybot will never send messages. Version 1 will have no Outlook or Teams connector; you will copy and paste.
+
+## How to install (planned)
+
+There is nothing to install yet. Cloning this repository gets you only the documents.
+
+> **Warning:** Do not run `pip install mybot`. That name on PyPI belongs to a different, unrelated package.
+
+The plan requires:
+
+- Python 3.10 or later, on Windows, macOS or Linux
+- A separately installed Python package. It will use the standard library only, with Presidio as an optional extra.
+- A wrapper for your AI tool. The first tools will be Claude Code, Gemini CLI and GitHub Copilot in VS Code. A Microsoft 365 Copilot version is the last milestone.
+
+The final install command is not decided. It will be added here when it exists.
+
+## How to use (planned)
+
+1. Set up once: profile, audiences, tone, red lines, and consent (`init`, `consent grant`, `add-example`).
+2. Copy the message and run `python -m mybot mask` in your own terminal. Names become placeholders such as `PERSON_1`.
+3. Read the exact text about to be sent and type `yes`. Anything else copies nothing.
+4. Paste the masked text into your AI tool and get a draft. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
+5. Run `python -m mybot restore` to put the real names back.
+6. Check the draft, edit it and send it yourself. Optionally run `python -m mybot learn` with your final version.
+
+At step 3, `edit` will let you change the text or add mask words, then show the check again.
+
+### Example
+
+This illustrates the plan. It is not real output, and all names are invented. It assumes that Alex has added the names to the mask-word list and supplied a note saying the export is a CSV file.
+
+**Original message**
+
+```text
+Hi Alex,
+Priya from Blorvane is asking which file format the export uses,
+and who should join the call on Thursday.
+Sam
+```
+
+**Masked text, after `mask`**
+
+```text
+Hi PERSON_1,
+PERSON_2 from CUSTOMER_1 is asking which file format the export uses,
+and who should join the call on Thursday.
+PERSON_3
+```
+
+**Draft from the AI tool**
+
+```text
+Gaps: who should join the call on Thursday
+Audience: colleague
+
+Hi PERSON_3,
+The export is a CSV file. For Thursday: [CONFIRM: who should join the call].
+I'll let PERSON_2 at CUSTOMER_1 know.
+PERSON_1
+```
+
+**Restored draft, after `restore`**
+
+```text
+Hi Sam,
+The export is a CSV file. For Thursday: [CONFIRM: who should join the call].
+I'll let Priya at Blorvane know.
+Alex
+```
+
+Alex then fills the gap, checks the reply and sends it.
+
+### Commands (planned)
+
+Every command will be written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
+
+| Command | Purpose | Who runs it |
+|---|---|---|
+| `init` | Create the config and folders | User or agent |
+| `consent grant` | Show the warning, require typed confirmation, log it | **User only** |
+| `consent check --tool T` | Check that consent is valid, or print the reason it is not | User or agent |
+| `consent revoke` | Log a withdrawal | **User only** |
+| `mask` | Mask clipboard, file or stdin; copy the result after your `yes` | **User only** |
+| `restore` | Restore names in a draft; list the spots to check | **User only** |
+| `add-example --audience A` | Mask and store a real reply | **User only** |
+| `learn --audience A` | Mask and store your edited final version | **User only** |
+| `profile check` | Compare the schema version and list missing fields | User or agent |
+| `compact` | Propose near-duplicates to remove, then ask | **User only** |
+| `log show`, `stats`, `verify`, `report` | List, count, verify and summarize log entries | User or agent |
+| `log anchor`, `export`, `reindex` | Copy the latest log position elsewhere, export the log, rebuild its index | **User only** |
+| `export --tool m365` | Write the masked profile for upload to Microsoft 365 Copilot | **User only** |
+| `wipe` | Delete user data after typed confirmation; keep the log, its key and any anchor setting | **User only** |
+
+## Privacy and limits (planned)
+
+- **What your AI tool receives:** mybot itself will make no network calls at run time (assumption A5), but your AI tool will receive the masked text, your profile and your examples.
+- **Names can be missed:** the built-in rules will not find personal names. Turkish personal names are not reliably detected, so your own mask-word list matters most.
+- **Turkish suffixes:** mybot will list restored names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
+- **Log:** mybot will log metadata, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit.
+- **No-Python mode:** if your company blocks Python, mybot will continue only after you explicitly confirm. Nothing will be masked, real names will reach the AI tool, and there will be no verifiable consent log and no activity log.
+- **Your own data reduction:** `mask --self-redacted` will skip detection if you have already reduced the data yourself. The consent check and the check before sending will still run.
+
+## Unconfirmed assumptions
+
+The plan builds on these, but they are not yet confirmed and may change.
+
+| ID | Assumption |
+|---|---|
+| A1 | The name mapping lives outside the profile folder |
+| A2 | Version 1 targets Claude Code, Gemini CLI and GitHub Copilot in VS Code |
+| A3 | Default red lines are HR and performance, pricing and contracts, delivery date commitments, and conflicts |
+| A4 | First languages are English and Turkish |
+| A5 | mybot makes no network calls of its own while running: no server, no telemetry, no update check. Downloading a language model during installation is the only exception |
+| A6 | Python 3.10 or later, on Windows, macOS and Linux |
+| A7 | The paste guard, a hook that blocks prompts containing your mask words or detected sensitive data, is included and off by default |
+| A8 | The log is never pruned automatically |
+
+## Roadmap (planned)
+
+No milestone has started. Milestone 1 is next.
+
+1. Config, folders and profile schema
+2. Consent and activity log
+3. Mask, check before sending, and restore
+4. Examples, learn, compact and wipe
+5. Setup and draft skills in Claude Code
+6. Gemini CLI and GitHub Copilot wrappers
+7. No-Python mode
+8. Paste guard
+9. Microsoft 365 Copilot version
+
+## Documents
+
+- [Project page](https://lunacloud-ai-dev.github.io/mybot/), published from [docs/](docs/)
+- [CLAUDE.md](CLAUDE.md): rules for working on this repository with Claude Code
+
+## License
+
+MIT. See [LICENSE](LICENSE).

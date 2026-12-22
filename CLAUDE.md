@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+mybot drafts email and Teams replies in each user's own style. The user reviews and sends every message. It is mostly prompts (skills), with a small Python layer for masking, consent and logging.
+
+**Full specification: [private_docs/build-spec.md](private_docs/build-spec.md).** Read it before the first change in a session. If it conflicts with this file, stop and ask.
+
+## Current state
+
+- Nothing is built yet. Next: milestone 1 (spec section 12).
+- Work on one milestone at a time. Stop for review after each.
+- Update this section when a milestone is approved.
+
+## Documents
+
+- `docs/` holds the project page (`docs/index.html`). It is written to be published with GitHub Pages, so treat everything in it as public.
+- `private_docs/` holds the architecture decision record (`adr-001-mybot-architecture.md`) and the specification (`build-spec.md`). Never publish it, and never link to it from the README or the project page.
+- The folder name protects nothing by itself. Do not make this repository public while `private_docs/` is in it or anywhere in its git history. Ask the owner first.
+- Update the README, the project page and the spec together, so they never disagree.
+
+## Rules that must never be broken
+
+1. All content is masked locally before it goes to any LLM. The only exceptions are the two in the spec: `--self-redacted` and confirmed no-Python mode.
+2. If masking or logging fails, stop. Never fall back to raw text.
+3. Nothing reaches the clipboard for the AI tool until the user has seen the exact text and typed "yes". Never add a way to skip this.
+4. Never log message text, names, mask words, usernames, hostnames or a hash of any text.
+5. Never describe masking as complete or guaranteed. It is a helper.
+6. No network calls at run time. No telemetry, server or update check.
+7. Updates never change or delete user data.
+8. mybot never sends a message.
+
+## When working in this repository
+
+- Never run `mask`, `restore`, `add-example`, `learn` or `export` on real user data, and never read `~/.mybot/`. In tests, use a temporary home folder and invented data.
+- Never put real names, emails or company data in code, tests, commits or issues.
+- Ask the owner before pushing, making the repository public, publishing a release or adding a dependency.
+- Do not weaken a test or a rule above to make something pass. Report it instead.
+
+## Conventions
+
+- Python 3.10 or later, standard library only. Presidio is an optional extra.
+- Must work on Windows, macOS and Linux.
+- Run as `python -m mybot <command>`. No console scripts, no `.exe`, no `shell=True`, `eval` or `exec`.
+- Always set `encoding="utf-8"` for files and subprocesses. Test with `ı ş ğ İ ç ö ü`.
+- `src/mybot/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
+- Skills have one source copy in `skills/`. Generate the wrappers; never edit them by hand.
+- Check the vendor's current documentation before writing or changing a wrapper.
+- Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
+
+## Commands
+
+None yet. Milestone 1 adds the test, lint and type-check commands here. Use `unittest`, `ruff` and `mypy`, as in PromptSuite.
+
+## Definition of done
+
+- The "Done when" column for the milestone is covered by tests, including the failure cases.
+- Tests, lint and type checks pass, and the actual results are reported.
+- The README, this file and the spec still match the code.
+- Anything not tested, such as a specific operating system or AI tool, is stated plainly.
