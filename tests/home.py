@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,12 @@ from unittest import mock
 from mybot import cli
 
 SETUP = ["init", "--tool", "claude-code", "--provider", "Anthropic", "--model", "Example 1"]
+
+
+def without_random(text: str) -> str:
+    """Remove keys, hashes, ids and times, which can hold any digits, such as "0532", by chance."""
+    text = re.sub(r"\d{4}-\d\d-\d\dT[\d:.]+", "", text)
+    return re.sub(r"(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{16})(?![0-9a-f])", "", text)
 
 
 class HomeTest(unittest.TestCase):
