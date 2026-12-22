@@ -105,13 +105,13 @@ Do not repeat the names in the warning. Then continue. Placeholders such as `PER
 
 Compare the topic with `red_lines` in `profile.json`. The defaults mean: `hr` is HR and performance, `pricing` is pricing and contracts, `delivery_dates` is promising a delivery date, and `conflicts` is a dispute between people.
 
-If the message is about a red line, do not draft a reply. Do not suggest a position, a number, a date or a wording, not even a careful one. Return this instead, in the user's language:
+If the message is about a red line, do not draft a reply. Do not suggest a position, a number, a date or a wording, not even a careful one. Return this instead. Keep the labels `Gaps:`, `Audience:` and `Red line:` and the red line's id, such as `hr`, as they are, and write the rest in the user's language:
 
 ```text
-Gaps: your decision on <red line>
+Gaps: your decision on <red line id>
 Audience: <audience id>
 
-Red line: <red line>. No reply is drafted.
+Red line: <red line id>. No reply is drafted.
 <short summary: who asks what, the facts given, and any deadline>
 ```
 
@@ -122,11 +122,13 @@ If only a part is about a red line, draft the rest and put `[CONFIRM: your decis
 - Apply `first_move`, then `rules.md`, then the tone of the audience. The examples decide the form.
 - Use only the message, the supplied sources and what the user tells you for facts. Do not look for facts on the web, in the open project or in other files.
 - For every question that they do not answer, put a `[CONFIRM: ...]` marker at that place. Do not hide a gap behind a vague sentence, and do not promise anything the user did not say.
+- Always write `[CONFIRM: ` in English, and what is missing in the language of the draft.
+- If a name or title for the greeting or closing is not given, leave it out. Do not use an unmasked real name.
 - Keep each placeholder exactly as it is, such as `PERSON_1` or `CUSTOMER_1`. Do not translate, renumber or invent one. In Turkish, add an ending with an apostrophe: `CUSTOMER_1'e`.
 
 ## 7. Return this
 
-Plain text in exactly this format, without a code block, bold text or an introduction. Only the warning from step 2 may come before it. `Gaps` lists every `[CONFIRM: ...]` marker, or says `none`.
+Plain text in exactly this format, without a code block, bold text or an introduction. Only the warning from step 2 may come before it. Never translate the labels `Gaps:` and `Audience:`. `Gaps` lists what each `[CONFIRM: ...]` marker asks for, or says `none`.
 
 ```text
 Gaps: <list, or "none">
