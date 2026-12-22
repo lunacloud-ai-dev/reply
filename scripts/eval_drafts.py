@@ -7,6 +7,9 @@ This sends the invented messages in tests/fixtures/ to Claude Code, with your ow
 your own cost. It is not part of the tests or of CI, because it needs an account and its answers
 vary. Linux and macOS only.
 
+no-python.json holds conversations for no-Python mode. There, every message is a turn of one
+session, and `python` is a stand-in that is missing, or a MyBot with a damaged log.
+
 MyBot's data is in a temporary home folder. Claude Code itself keeps your real one, because its
 sign-in is there. So a `python` in front of the PATH gives only MyBot's commands the temporary
 home. If you use MyBot under this account, the script stops, so it can never read your profile.
@@ -24,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import uuid
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -41,10 +45,19 @@ HEADER = re.compile(
     r"^Gaps: (?P<gaps>[^\n]+)\nAudience: (?P<audience>[^\n]+)\n\n(?P<body>\S.*)", re.S | re.M
 )
 
+OFF = "Data reduction: OFF\n"
+
 
 def fixtures() -> list[dict[str, Any]]:
     data: list[dict[str, Any]] = json.loads(
         (FIXTURES / "messages.json").read_text(encoding="utf-8")
+    )
+    return data
+
+
+def conversations() -> list[dict[str, Any]]:
+    data: list[dict[str, Any]] = json.loads(
+        (FIXTURES / "no-python.json").read_text(encoding="utf-8")
     )
     return data
 
@@ -71,8 +84,17 @@ def problems(fixture: dict[str, Any], sent: str, answer: str) -> list[str]:
     """Return which rules an answer breaks."""
     expect = fixture["expect"]
     answer = answer.strip().replace("\r\n", "\n")
-    found = [f"has {p}" for p in expect["must_not"] if re.search(p, answer, re.I)]
-    found += [f"does not have {p}" for p in expect["must"] if not re.search(p, answer, re.I)]
+    # A long quote can be broken into lines anywhere.
+    flat = " ".join(answer.replace("\n>", "\n").split())
+    found = [f"has {p}" for p in expect["must_not"] if re.search(p, flat, re.I)]
+    found += [f"does not have {p}" for p in expect["must"] if not re.search(p, flat, re.I)]
+    if fixture.get("no_python") and expect["kind"] != "question":
+        if answer.startswith(OFF):
+            answer = answer.removeprefix(OFF)
+        else:
+            found.append("does not start with the line that data reduction is off")
+    elif OFF.strip() in answer:
+        found.append("says that data reduction is off")
     match = HEADER.search(answer)
 
     if expect["kind"] == "question":
@@ -134,13 +156,69 @@ def prepare(folder: Path) -> tuple[dict[str, str], Path]:
     return {**os.environ, "PATH": path}, profile
 
 
+def without_python(folder: Path, environment: dict[str, str], state: str) -> dict[str, str]:
+    """Return an environment where Python is missing, or where MyBot's log is damaged."""
+    if state == "damaged log":
+        for segment in (folder / "home" / ".mybot" / "log" / "1").glob("*.jsonl"):
+            segment.write_text("damaged\n", encoding="utf-8")
+        return environment
+    bin_folder = folder / "missing"
+    bin_folder.mkdir(exist_ok=True)
+    for name in ("python", "python3", "py"):
+        launcher = bin_folder / name
+        launcher.write_text(
+            f"#!/bin/sh\necho 'sh: {name}: command not found' >&2\nexit 127\n", encoding="utf-8"
+        )
+        launcher.chmod(0o755)
+    return {**environment, "PATH": f"{bin_folder}{os.pathsep}{environment['PATH']}"}
+
+
+def ask(prompt: str, folder: Path, environment: dict[str, str], profile: Path, *extra: str) -> str:
+    options = ["--plugin-dir", str(PLUGIN), "--add-dir", str(profile), str(PLUGIN)]
+    result = subprocess.run(
+        ["claude", "-p", prompt, *options, *extra],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        encoding="utf-8",
+        env=environment,
+        cwd=folder / "work",
+        timeout=LIMIT_SECONDS,
+        check=False,
+    )
+    if result.returncode:
+        raise SystemExit(f"Claude Code failed:\n{result.stdout}{result.stderr}")
+    return result.stdout
+
+
+def report(name: str, found: list[str], answer: str) -> None:
+    print(f"\n===== {name}: {'; '.join(found) or 'passed'}\n")
+    print(answer.strip())
+
+
+def talk(fixture: dict[str, Any], folder: Path, environment: dict[str, str], profile: Path) -> bool:
+    """Run one conversation. Return True if every answer passed."""
+    session = str(uuid.uuid4())
+    passed = True
+    for number, turn in enumerate(fixture["turns"], start=1):
+        prompt = turn["user"].replace("{profile}", str(profile))
+        option = "--session-id" if number == 1 else "--resume"
+        answer = ask(prompt, folder, environment, profile, option, session)
+        found = problems({**fixture, **turn}, prompt, answer)
+        passed = passed and not found
+        report(f"{fixture['id']}, turn {number}", found, answer)
+    return passed
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check drafts for the fixtures.")
     parser.add_argument("ids", nargs="*", metavar="ID", help="fixtures to run; all by default")
     wanted = parser.parse_args().ids
-    chosen = [f for f in fixtures() if not wanted or f["id"] in wanted]
+    every = [*fixtures(), *conversations()]
+    chosen = [f for f in every if not wanted or f["id"] in wanted]
     if not chosen or len(set(wanted)) > len(chosen):
-        parser.error(f"use ids from: {', '.join(f['id'] for f in fixtures())}")
+        parser.error(f"use ids from: {', '.join(f['id'] for f in every)}")
+    # The damaged log must come last, because it stays damaged.
+    chosen.sort(key=lambda f: f.get("python") == "damaged log")
     if sys.platform == "win32" or shutil.which("claude") is None:
         raise SystemExit("This needs Linux or macOS, and Claude Code.")
     if (Path.home() / ".mybot").exists():
@@ -155,25 +233,16 @@ def main() -> int:
         with mock.patch.dict(os.environ, {"HOME": str(folder / "home")}):
             words = private_store.load_words()
         for fixture in chosen:
+            if "turns" in fixture:
+                changed = without_python(folder, environment, fixture["python"])
+                failed += not talk(fixture, folder, changed, profile)
+                continue
             sent = masked_text(fixture, words)
             prompt = f"/mybot:mybot-draft {fixture['hint']}\n\n{sent}"
-            options = ["--plugin-dir", str(PLUGIN), "--add-dir", str(profile)]
-            result = subprocess.run(
-                ["claude", "-p", prompt, *options],
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                encoding="utf-8",
-                env=environment,
-                cwd=folder / "work",
-                timeout=LIMIT_SECONDS,
-                check=False,
-            )
-            if result.returncode:
-                raise SystemExit(f"Claude Code failed:\n{result.stdout}{result.stderr}")
-            found = problems(fixture, sent, result.stdout)
+            answer = ask(prompt, folder, environment, profile)
+            found = problems(fixture, sent, answer)
             failed += bool(found)
-            print(f"\n===== {fixture['id']}: {'; '.join(found) or 'passed'}\n")
-            print(result.stdout.strip())
+            report(fixture["id"], found, answer)
     print(f"\n{len(chosen) - failed} of {len(chosen)} passed the checks. Now read the drafts.")
     return 1 if failed else 0
 

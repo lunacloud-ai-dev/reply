@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from mybot import activity, config, masking, private_store
+from mybot import activity, config, examples, masking, private_store
 from mybot.config import MybotError, display
 from mybot.terminal import Terminal
 
@@ -97,10 +97,10 @@ class Review:
         folder = config.load_config().profile_dir
         tool = "{tool} ({provider}, {model})".format(**self.terms)
         if self.audience is None:
-            examples = sum(1 for _ in (folder / "examples").glob("*/*.md"))
+            number, _ = examples.count(folder)
             show(f"\nThis is the data you are about to send to {tool}:\n")
             show(masking.highlight(text, self.terminal.mark) if not self.self_redacted else text)
-            show(f"\nYour profile and {examples} examples are sent with it: {display(folder)}\n")
+            show(f"\nYour profile and {number} examples are sent with it: {display(folder)}\n")
         else:
             show("\nThis is the data you are about to store as an example:\n")
             show(masking.unnumbered(joined(masked.texts), self.terminal.mark))

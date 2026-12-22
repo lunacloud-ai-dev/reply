@@ -112,6 +112,23 @@ This describes the **Copilot** harness in the VS Code documentation of December 
 - **Never run by the AI tool:** VS Code has no rules that you can set to block a command, only rules that make it ask. To get a question before each **user only** command and each command that names `~/.mybot/private/`, copy the content of [settings-example.json](wrappers/copilot/settings-example.json) into your *User* settings. If the question appears, choose **Skip**. Only an organization can set rules that block, with `permissions.deny` in its managed settings.
 - **What the rules do not do:** they match the text of a command. Copilot can run a command that it sees as read-only without checking them, and they do not cover its tools that read files. **Allow all** skips the questions. They are not a security boundary.
 
+### If your company blocks Python
+
+Use this only if you cannot install Python because of a company rule. It is never a way around a MyBot error: if a command reports a problem, correct the problem.
+
+1. Install the part for your AI tool (step 2 above) and start setup. Say that your company blocks Python.
+2. MyBot shows a warning: nothing is masked, and your messages, examples and profile go to the AI tool with all real names. It continues only after a clear yes. A no, or an unclear answer, stops it.
+3. Save the consent note that it gives you. The note is not verifiable.
+4. Setup asks its questions and saves your profile in the folder you choose, by default `~/.mybot/profile`. Your AI tool may ask before it writes there.
+5. To draft, start the draft skill, say again that your company blocks Python, and answer the two questions. Paste the message only after that. MyBot shows the warning in every new conversation, and asks before every text.
+
+- Replace sensitive names by hand before you paste, for example with `[PERSON]`.
+- Every draft starts with `Data reduction: OFF`. There is nothing to restore.
+- Examples get names such as `unmasked-1.md`, so you can tell them from masked ones. They can hold real names, and they are sent with every draft for that audience. To delete your data, delete the profile folder.
+- **If Python becomes available later,** install the package and run setup again. Your profile stays. `profile check` reports the unmasked examples, and MyBot does not draft until you have masked each one with `add-example` and deleted the old file.
+- Only the AI model follows these rules. No program enforces them, and they were not tested with a real model yet.
+- The rules are in a second file beside each skill, `no-python.md`. Your AI tool may ask before it reads that file.
+
 ### Changing your AI tool
 
 The same profile, examples and rules work in all three tools. Install the part for the new tool and type its setup command there. It runs `init --tool ...`, and asks you for a new `consent grant`. After that, the old tool stops at its consent check.
@@ -121,7 +138,7 @@ The same profile, examples and rules work in all three tools. Install the part f
 - `init` creates `~/.mybot/`. Running it again changes only the settings you name and never overwrites a profile.
 - `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`. There is no wrapper for `m365` yet.
 - If you move your profile folder, run `python -m mybot init --profile NEW_FOLDER`.
-- `profile check` lists what is missing. A new profile is incomplete until setup has asked its questions.
+- `profile check` lists what is missing, and reports examples that were saved without Python and never masked. A new profile is incomplete until setup has asked its questions.
 - `consent grant` shows the full warning and asks you to type `yes`. It works only in your own terminal. On Windows, use PowerShell or Windows Terminal instead of Git Bash.
 - A new AI tool, provider, model or data source needs new consent.
 - `mask` takes the text you copied, or a file, shows the masked text and copies it only after you type `yes`. `restore` puts the real names back in the draft you copied. On Linux, the clipboard needs `wl-clipboard`, `xclip` or `xsel`.
@@ -240,7 +257,7 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 - **The name mapping** stays in `~/.mybot/private/`. It is deleted after a successful restore, or when `mask` or `restore` runs after 7 days. Placeholder numbers are never used again, so a draft cannot get the names of another message.
 - **Examples** are stored masked, with placeholders without numbers such as `[PERSON]`, in your profile folder. No name mapping is kept for them. Your AI tool will receive them with later drafts, so a name you miss once is sent again each time. If you find one, delete that file.
 - **Log:** it stays in `~/.mybot/log/`, even if you move your profile. It holds your approvals and metadata about each check, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit. Without one, putting back an older copy of the whole `~/.mybot/` folder is not detected.
-- **No-Python mode (planned):** without Python, MyBot stops today. Later, if your company blocks Python, it will continue only after you explicitly confirm. Nothing will be masked, real names will reach the AI tool, and there will be no verifiable consent log and no activity log.
+- **No-Python mode:** if your company blocks Python, MyBot can work without it, but only after you explicitly confirm. Nothing is masked, real names reach the AI tool, and there is no verifiable consent log and no activity log. See [If your company blocks Python](#if-your-company-blocks-python).
 - **Your own data reduction:** `mask --self-redacted` skips detection if you have already reduced the data yourself. The consent check and the check before sending still run.
 
 ### Deleting your data
@@ -272,7 +289,7 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap
 
-Milestones 1 to 6 are built; milestones 4 to 6 are waiting for review. Milestone 7 is next.
+Milestones 1 to 7 are built; milestones 4 to 7 are waiting for review. Milestone 8 is next.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)
@@ -280,7 +297,7 @@ Milestones 1 to 6 are built; milestones 4 to 6 are waiting for review. Milestone
 4. Examples, learn, compact and wipe (built, waiting for review)
 5. Setup and draft skills in Claude Code (built, waiting for review; drafts not tested with a real model)
 6. Gemini CLI and GitHub Copilot wrappers (built, waiting for review; not tested in a signed-in tool)
-7. No-Python mode
+7. No-Python mode (built, waiting for review; not tested with a real model)
 8. Paste guard
 9. Microsoft 365 Copilot version
 
