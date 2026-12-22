@@ -2,7 +2,7 @@
 
 MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-**Status:** Early development. Only the first parts exist: the config, the folders, the profile format, consent and the activity log. MyBot cannot mask text or draft replies yet, so it is not ready to use.
+**Status:** Early development. The local commands for consent, the activity log, masking and restoring exist. MyBot cannot draft replies yet, so it is not ready to use.
 
 > **Your responsibility**
 >
@@ -27,6 +27,8 @@ python -m pip install .
 python -m mybot init --tool claude-code --provider "Anthropic" --model "MODEL"
 python -m mybot profile check
 python -m mybot consent grant
+python -m mybot mask --source email
+python -m mybot restore
 python -m mybot log verify
 ```
 
@@ -36,6 +38,7 @@ python -m mybot log verify
 - `profile check` lists what is missing. A new profile is always incomplete, because the setup questions come in milestone 5.
 - `consent grant` shows the full warning and asks you to type `yes`. It works only in your own terminal. On Windows, use PowerShell or Windows Terminal instead of Git Bash.
 - A new AI tool, provider, model or data source needs new consent.
+- `mask` takes the text you copied, or a file, shows the masked text and copies it only after you type `yes`. `restore` puts the real names back in the draft you copied. On Linux, the clipboard needs `wl-clipboard`, `xclip` or `xsel`.
 - `log verify` checks that no log entry was changed, removed or added. If the check fails, MyBot stops, keeps the damaged log and asks for new consent in a new one.
 - `log anchor set --file PATH` copies the latest log position to a file elsewhere after every entry, such as in a company shared folder.
 
@@ -48,6 +51,26 @@ The full plan requires:
 - A wrapper for your AI tool. The first tools will be Claude Code, Gemini CLI and GitHub Copilot in VS Code. A Microsoft 365 Copilot version is the last milestone.
 
 The install command for the first release will be added here when it exists.
+
+### Your mask words
+
+MyBot has no language model for names yet. It finds the names on your list, and a few others in greetings ("Merhaba Ayşe,"), next to titles ("Ayşe Hanım", "Dr. Kaya") and before company endings ("Ltd.", "A.Ş."). Fill in `~/.mybot/private/mask-words.json`, or type `edit` during the check to add a word:
+
+```json
+{
+  "mask_words_version": 1,
+  "PERSON": ["Ayşe Yılmaz", "Can"],
+  "ORGANIZATION": [],
+  "CUSTOMER": ["Blorvane"],
+  "PROJECT": ["Kestrel"],
+  "exact": ["Can"]
+}
+```
+
+- Capitals, accents and Turkish endings do not matter: "Ayşe" also finds "AYSE" and "Ayşeye". Names of up to three letters need the right accents, so "Şen" does not hide "sen".
+- For a full name, the first and last name are also found alone if they start with a capital. To find "ayşe" too, list "Ayşe" by itself.
+- Words that are also in `exact` match only as you wrote them. Use it for names that are ordinary words, such as "Can".
+- Emails, phone numbers, web addresses, card numbers, IBANs, Turkish ID numbers, IP addresses and common secrets are found by pattern, without a list.
 
 ## How to use (planned)
 
@@ -107,7 +130,7 @@ Alex then fills the gap, checks the reply and sends it.
 
 ### Commands
 
-`init`, `profile check` and all `consent` and `log` commands exist. The others are planned.
+`init`, `profile check`, `mask`, `restore` and all `consent` and `log` commands exist. The others are planned.
 
 Every command is written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
@@ -128,14 +151,16 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 | `export --tool m365` | Write the masked profile for upload to Microsoft 365 Copilot | **User only** |
 | `wipe` | Delete user data after typed confirmation; keep the log, its key and any anchor setting | **User only** |
 
-## Privacy and limits (planned)
+## Privacy and limits
 
 - **What your AI tool receives:** MyBot itself will make no network calls at run time (assumption A5), but your AI tool will receive the masked text, your profile and your examples.
-- **Names can be missed:** the built-in rules will not find personal names. Turkish personal names are not reliably detected, so your own mask-word list matters most.
-- **Turkish suffixes:** MyBot will list restored names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
-- **Log:** it stays in `~/.mybot/log/`, even if you move your profile. It holds your approvals now. Once masking exists, it will also hold metadata about each check, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit. Without one, putting back an older copy of the whole `~/.mybot/` folder is not detected.
+- **Names can be missed:** without a language model, MyBot misses most names that are not on your list. The check before sending lists capitalized words that could be names, but not the first word of a sentence. Read the text yourself.
+- **Turkish suffixes:** `restore` lists names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
+- **Spelling:** a restored name is written as on your list, even if the message had it in capitals or without accents.
+- **The name mapping** stays in `~/.mybot/private/`. It is deleted after a successful restore, or when `mask` or `restore` runs after 7 days. Placeholder numbers are never used again, so a draft cannot get the names of another message.
+- **Log:** it stays in `~/.mybot/log/`, even if you move your profile. It holds your approvals and metadata about each check, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit. Without one, putting back an older copy of the whole `~/.mybot/` folder is not detected.
 - **No-Python mode:** if your company blocks Python, MyBot will continue only after you explicitly confirm. Nothing will be masked, real names will reach the AI tool, and there will be no verifiable consent log and no activity log.
-- **Your own data reduction:** `mask --self-redacted` will skip detection if you have already reduced the data yourself. The consent check and the check before sending will still run.
+- **Your own data reduction:** `mask --self-redacted` skips detection if you have already reduced the data yourself. The consent check and the check before sending still run.
 
 ## Unconfirmed assumptions
 
@@ -154,11 +179,11 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap (planned)
 
-Milestones 1 and 2 are built. Milestone 3 is next.
+Milestones 1 to 3 are built. Milestone 4 is next.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)
-3. Mask, check before sending, and restore
+3. Mask, check before sending, and restore (built)
 4. Examples, learn, compact and wipe
 5. Setup and draft skills in Claude Code
 6. Gemini CLI and GitHub Copilot wrappers

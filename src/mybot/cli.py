@@ -12,8 +12,20 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from mybot import __version__, activity, config, consent, logview, profile
+from mybot import (
+    __version__,
+    activity,
+    config,
+    consent,
+    logview,
+    masking,
+    private_store,
+    profile,
+    review,
+    terminal,
+)
 from mybot.config import MybotError, display
+from mybot.vendor.promptsuite import clipboard
 
 
 def _init(args: argparse.Namespace) -> int:
@@ -57,6 +69,7 @@ def _init(args: argparse.Namespace) -> int:
     if created:
         profile.create_profile(folder)
     activity.prepare()
+    private_store.create_words_file()
     # Written last, so an interrupted first run can simply be repeated.
     if first_run or changes:
         config.save_config(settings)
@@ -229,6 +242,128 @@ def _log_reindex(args: argparse.Namespace) -> int:
     return _log_result(state)
 
 
+def _read_input(path: str | None) -> str:
+    """Read a file, standard input ("-") or the clipboard (None)."""
+    if path is None:
+        try:
+            return clipboard.read_clipboard()
+        except clipboard.ClipboardError as exc:
+            raise MybotError(f"The clipboard cannot be read: {exc}.") from exc
+    if path == "-":
+        shown = "The piped text"
+        data = sys.stdin.buffer.read()
+    else:
+        shown = "The file"  # Its name could hold a real name.
+        try:
+            data = Path(path).expanduser().read_bytes()
+        except (OSError, RuntimeError) as exc:
+            raise MybotError(f"One of the files cannot be read: {type(exc).__name__}.") from None
+    try:
+        utf16 = data.startswith((b"\xff\xfe", b"\xfe\xff"))
+        return data.decode("utf-16" if utf16 else "utf-8-sig")
+    except UnicodeDecodeError:
+        raise MybotError(
+            f"{shown} is not saved as UTF-8 text. Save it as UTF-8, or copy the text and run the "
+            "command without a file."
+        ) from None
+
+
+def _copy(text: str) -> None:
+    try:
+        clipboard.write_clipboard(text)
+    except clipboard.ClipboardError as exc:
+        raise MybotError(f"Nothing was copied: {exc}.") from exc
+
+
+def _default_inputs(paths: list[str]) -> Sequence[str | None]:
+    if paths:
+        if paths.count("-") > 1:
+            raise MybotError('Use "-" only once.')
+        return paths
+    piped = sys.stdin is not None and not sys.stdin.isatty()
+    return ["-"] if piped else [None]
+
+
+def _mask(args: argparse.Namespace) -> int:
+    with terminal.open_terminal() as user:
+        terms = consent.current_terms()
+        _show_notes(consent.check(terms["tool"]))
+        words = private_store.load_words()
+        private_store.delete_old_mappings()
+
+        allowed = terms["data_sources"]
+        source = args.source
+        if source is None:
+            source = masking.fold(user.ask(f"What are you masking? ({' / '.join(allowed)}) "))
+            if source not in allowed:
+                raise MybotError(f"Answer with one of: {', '.join(allowed)}. Nothing was copied.")
+        for name in {source, "document"} if args.document else {source}:
+            if name not in allowed:
+                raise MybotError(
+                    f'Your consent does not cover the source "{name}". Add it to "data_sources" '
+                    "in profile.json, then give new consent."
+                )
+
+        parts = [review.Part(source, _read_input(path)) for path in _default_inputs(args.files)]
+        parts += [review.Part("document", _read_input(path)) for path in args.document]
+        if not all(masking.clean(part.text).strip() for part in parts):
+            raise MybotError("There is no text to mask in at least one input. Nothing was copied.")
+
+        check = review.Review(user, terms, "mask", parts, words, args.self_redacted)
+        if not check.run(_copy):
+            print("Nothing was copied.")
+            return 1
+    print("Copied. Paste it into your AI tool.")
+    return 0
+
+
+def _restore(args: argparse.Namespace) -> int:
+    with terminal.open_terminal():  # The output holds real names.
+        private_store.delete_old_mappings()
+        mappings = private_store.open_mappings()
+        draft = masking.clean(_read_input(_default_inputs([args.file] if args.file else [])[0]))
+        names = {key: name for mapping in mappings for key, name in mapping.names.items()}
+        result = masking.restore(draft, names)
+        if not result.used:
+            if result.unknown:
+                raise MybotError(
+                    f"MyBot has no names for {', '.join(result.unknown)}. They were restored "
+                    "before, or are older than 7 days. Nothing was copied."
+                )
+            raise MybotError("The text has no placeholders. Nothing was copied.")
+        mine = [mapping for mapping in mappings if result.used & mapping.names.keys()]
+        _copy(result.text)
+
+        print("Copied with the real names. Check it before you send it.")
+        if result.spots:
+            print("Check these endings by hand:")
+            for line, spot in result.spots:
+                print(f"  line {line}: {spot}")
+        problem = False
+        if len(mine) > 1:
+            problem = True
+            print("WARNING: this draft mixes names from different messages:")
+            for mapping in mine:
+                used = [name for key, name in mapping.names.items() if key in result.used]
+                print(f"  - {', '.join(used)}")
+        if result.unknown:
+            problem = True
+            print(f"Not restored, because MyBot has no name for them: {', '.join(result.unknown)}")
+        unused = [
+            f"{key} ({name})"
+            for mapping in mine
+            for key, name in mapping.names.items()
+            if key not in result.used
+        ]
+        if unused:
+            print(f"In the message, but not in the draft: {', '.join(unused)}")
+        if problem:
+            print("The names are kept for another try. MyBot deletes them after 7 days.")
+            return 1
+        mine[0].delete()
+    return 0
+
+
 def _days(text: str) -> int:
     # The upper limit keeps the date calculation in range.
     if not (text.isascii() and text.isdigit() and 1 <= int(text) <= 36500):
@@ -274,6 +409,7 @@ def _parser() -> argparse.ArgumentParser:
     check.set_defaults(run=_profile_check)
 
     _add_consent(commands)
+    _add_masking(commands)
     _add_log(commands)
     return parser
 
@@ -300,6 +436,38 @@ def _add_consent(commands: Any) -> None:
         "--tool", choices=config.TOOLS, required=True, help="the AI tool in use right now"
     )
     _add(group, "revoke", _consent_revoke, "Withdraw your consent. User only.")
+
+
+def _add_masking(commands: Any) -> None:
+    mask = _add(
+        commands,
+        "mask",
+        _mask,
+        "Mask text, show it, and copy it only after you type yes. Without a file, it takes the "
+        "clipboard. User only.",
+    )
+    mask.add_argument("files", nargs="*", metavar="FILE", help='a text file, or "-" for a pipe')
+    mask.add_argument("--source", choices=profile.DATA_SOURCES, help="what the text is")
+    mask.add_argument(
+        "--document",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="a text file that supports the message; can be used more than once",
+    )
+    mask.add_argument(
+        "--self-redacted",
+        action="store_true",
+        help="do not mask anything, because you removed the sensitive data yourself",
+    )
+    restore = _add(
+        commands,
+        "restore",
+        _restore,
+        "Put the real names back in a draft and copy it. Without a file, it takes the "
+        "clipboard. User only.",
+    )
+    restore.add_argument("file", nargs="?", metavar="FILE", help='a text file, or "-" for a pipe')
 
 
 def _add_log(commands: Any) -> None:
@@ -350,4 +518,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     except OSError as exc:
         where = f" {display(Path(exc.filename))}" if isinstance(exc.filename, str) else ""
         print(f"MyBot: cannot use{where}: {exc.strerror or 'unknown error'}", file=sys.stderr)
+    except KeyboardInterrupt:
+        print("\nStopped.", file=sys.stderr)
     return 1

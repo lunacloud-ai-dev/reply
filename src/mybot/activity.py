@@ -29,6 +29,7 @@ from typing import Any, TypeVar
 
 from mybot import config
 from mybot.config import MybotError, display
+from mybot.masking import MASK_LABELS
 from mybot.profile import DATA_SOURCES
 from mybot.vendor.promptsuite import filelock, ledger
 
@@ -36,21 +37,6 @@ SOURCES = (*DATA_SOURCES, "example")
 ANSWERS = ("yes", "no", "error")
 REDUCTIONS = ("automatic", "self-redacted")
 CHECK_COMMANDS = ("mask", "add-example", "learn")
-# A fixed list, so a label can never be a name. Milestone 3 extends it with its detectors.
-MASK_LABELS = (
-    "PERSON",
-    "ORGANIZATION",
-    "CUSTOMER",
-    "PROJECT",
-    "EMAIL",
-    "PHONE",
-    "URL",
-    "CARD",
-    "IBAN",
-    "NATIONAL_ID",
-    "SECRET",
-)
-
 MAX_SEGMENT_BYTES = 5 * 1024 * 1024
 LOCK_TIMEOUT_S = 10.0
 _KEYS_VERSION = 1
