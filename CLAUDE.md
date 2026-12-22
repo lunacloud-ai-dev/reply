@@ -8,8 +8,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Current state
 
-- Milestones 1 (config, folders, profile format) and 2 (consent and activity log) are approved. Milestone 3 (masking, check before sending, restore) is built and waiting for review. Next, after approval: milestone 4 (spec section 12).
-- Open in milestone 3: which language model finds Turkish names (spec section 15).
+- Milestones 1 (config, folders, profile format), 2 (consent and activity log) and 3 (masking, check before sending, restore) are approved. Next: milestone 4 (spec section 12).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 
@@ -27,7 +26,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 3. Nothing reaches the clipboard for the AI tool until the user has seen the exact text and typed "yes". Never add a way to skip this.
 4. Never log message text, names, mask words, usernames, hostnames or a hash of any text.
 5. Never describe masking as complete or guaranteed. It is a helper.
-6. No network calls at run time. No telemetry, server or update check.
+6. No network calls at run time. The only exception is `names install`, which the user runs once. No telemetry, server or update check.
 7. Updates never change or delete user data.
 8. MyBot never sends a message.
 
@@ -40,7 +39,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Conventions
 
-- Python 3.10 or later, standard library only. Presidio is an optional extra.
+- Python 3.10 or later, standard library only. The name model (`names` extra: onnxruntime, tokenizers) is optional, so import those packages only in `name_model.py`.
 - Must work on Windows, macOS and Linux.
 - Run as `python -m mybot <command>`. No console scripts, no `.exe`, no `shell=True`, `eval` or `exec`.
 - Always set `encoding="utf-8"` for files and subprocesses. Test with `ı ş ğ İ ç ö ü`.

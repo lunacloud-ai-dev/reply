@@ -19,6 +19,7 @@ from mybot import (
     consent,
     logview,
     masking,
+    name_model,
     private_store,
     profile,
     review,
@@ -364,6 +365,31 @@ def _restore(args: argparse.Namespace) -> int:
     return 0
 
 
+def _names_install(args: argparse.Namespace) -> int:
+    source = Path(args.source).expanduser() if args.source else None
+    if source is None:
+        print(f"Downloading {name_model.MODEL} (440 MB) from huggingface.co.")
+        print("This is the only time MyBot uses the network. It sends none of your data.")
+    shown = -1
+
+    def progress(done: int, total: int) -> None:
+        nonlocal shown
+        if done * 10 // total > shown:
+            shown = done * 10 // total
+            print(f"  {shown * 10}%", flush=True)
+
+    name_model.install(source, progress)
+    name_model.detector()  # Proves that it loads.
+    print("The name model is installed. `mask` uses it from now on, without the network.")
+    return 0
+
+
+def _names_remove(args: argparse.Namespace) -> int:
+    removed = name_model.remove()
+    print("The name model is removed." if removed else "There is no name model to remove.")
+    return 0
+
+
 def _days(text: str) -> int:
     # The upper limit keeps the date calculation in range.
     if not (text.isascii() and text.isdigit() and 1 <= int(text) <= 36500):
@@ -410,6 +436,7 @@ def _parser() -> argparse.ArgumentParser:
 
     _add_consent(commands)
     _add_masking(commands)
+    _add_names(commands)
     _add_log(commands)
     return parser
 
@@ -468,6 +495,23 @@ def _add_masking(commands: Any) -> None:
         "clipboard. User only.",
     )
     restore.add_argument("file", nargs="?", metavar="FILE", help='a text file, or "-" for a pipe')
+
+
+def _add_names(commands: Any) -> None:
+    group = _group(commands, "names", "install or remove the optional model that finds names")
+    install = _add(
+        group,
+        "install",
+        _names_install,
+        "Download the model once (440 MB) and check it. MyBot then uses it offline.",
+    )
+    install.add_argument(
+        "--from",
+        dest="source",
+        metavar="FOLDER",
+        help="copy the model files from this folder instead of downloading them",
+    )
+    _add(group, "remove", _names_remove, "Delete the model.")
 
 
 def _add_log(commands: Any) -> None:

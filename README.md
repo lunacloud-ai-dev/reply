@@ -47,14 +47,14 @@ python -m mybot log verify
 The full plan requires:
 
 - Python 3.10 or later, on Windows, macOS or Linux
-- A separately installed Python package. It will use the standard library only, with Presidio as an optional extra.
+- A separately installed Python package. It uses the standard library only, except for the optional name model.
 - A wrapper for your AI tool. The first tools will be Claude Code, Gemini CLI and GitHub Copilot in VS Code. A Microsoft 365 Copilot version is the last milestone.
 
 The install command for the first release will be added here when it exists.
 
 ### Your mask words
 
-MyBot has no language model for names yet. It finds the names on your list, and a few others in greetings ("Merhaba Ayşe,"), next to titles ("Ayşe Hanım", "Dr. Kaya") and before company endings ("Ltd.", "A.Ş."). Fill in `~/.mybot/private/mask-words.json`, or type `edit` during the check to add a word:
+Without the optional name model below, MyBot finds the names on your list, and a few others in greetings ("Merhaba Ayşe,"), next to titles ("Ayşe Hanım", "Dr. Kaya") and before company endings ("Ltd.", "A.Ş."). Fill in `~/.mybot/private/mask-words.json`, or type `edit` during the check to add a word:
 
 ```json
 {
@@ -71,6 +71,20 @@ MyBot has no language model for names yet. It finds the names on your list, and 
 - For a full name, the first and last name are also found alone if they start with a capital. To find "ayşe" too, list "Ayşe" by itself.
 - Words that are also in `exact` match only as you wrote them. Use it for names that are ordinary words, such as "Can".
 - Emails, phone numbers, web addresses, card numbers, IBANs, Turkish ID numbers, IP addresses and common secrets are found by pattern, without a list.
+
+### Optional: a model that finds names
+
+A language model finds many more names. It runs on your computer, without the network, and is a separate download of 440 MB:
+
+```sh
+python -m pip install ".[names]"
+python -m mybot names install
+```
+
+- In a small test with 52 invented Turkish and English messages, `mask` found 79 of 82 names with it, and 4 of 82 without it and without a word list. Real messages may give lower results.
+- It still misses names, above all first names in small letters, and sometimes masks an ordinary word. Your word list and your own check stay necessary.
+- If your network blocks the download, `names install` shows which files to get and how to install them from a folder. `names remove` deletes the model.
+- The model is [bert-base-turkish-cased-ner](https://huggingface.co/akdeniz27/bert-base-turkish-cased-ner) by akdeniz27, under the MIT license. MyBot accepts only the exact version it was tested with.
 
 ## How to use (planned)
 
@@ -130,7 +144,7 @@ Alex then fills the gap, checks the reply and sends it.
 
 ### Commands
 
-`init`, `profile check`, `mask`, `restore` and all `consent` and `log` commands exist. The others are planned.
+`init`, `profile check`, `mask`, `restore`, `names` and all `consent` and `log` commands exist. The others are planned.
 
 Every command is written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
@@ -141,6 +155,7 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 | `consent check --tool T` | Check that consent is valid, or print the reason it is not | User or agent |
 | `consent revoke` | Log a withdrawal | **User only** |
 | `mask` | Mask clipboard, file or stdin; copy the result after your `yes` | **User only** |
+| `names install`, `names remove` | Download or delete the optional model that finds names | User or agent |
 | `restore` | Restore names in a draft; list the spots to check | **User only** |
 | `add-example --audience A` | Mask and store a real reply | **User only** |
 | `learn --audience A` | Mask and store your edited final version | **User only** |
@@ -153,8 +168,8 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 
 ## Privacy and limits
 
-- **What your AI tool receives:** MyBot itself will make no network calls at run time (assumption A5), but your AI tool will receive the masked text, your profile and your examples.
-- **Names can be missed:** without a language model, MyBot misses most names that are not on your list. The check before sending lists capitalized words that could be names, but not the first word of a sentence. Read the text yourself.
+- **What your AI tool receives:** MyBot itself makes no network calls at run time (assumption A5). Only `names install` uses the network, to download the optional model. Your AI tool will receive the masked text, your profile and your examples.
+- **Names can be missed:** without the optional name model, MyBot misses most names that are not on your list. With it, some are still missed. The check before sending lists capitalized words that could be names, but not the first word of a sentence. Read the text yourself.
 - **Turkish suffixes:** `restore` lists names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
 - **Spelling:** a restored name is written as on your list, even if the message had it in capitals or without accents.
 - **The name mapping** stays in `~/.mybot/private/`. It is deleted after a successful restore, or when `mask` or `restore` runs after 7 days. Placeholder numbers are never used again, so a draft cannot get the names of another message.

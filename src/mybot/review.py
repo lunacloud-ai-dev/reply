@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
-from mybot import activity, config, masking, private_store
+from mybot import activity, config, masking, name_model, private_store
 from mybot.config import MybotError, display
 from mybot.terminal import Terminal
 
@@ -21,10 +21,6 @@ QUESTION = (
 _SELF_REDACTED = (
     "MyBot has NOT masked anything, because you chose --self-redacted. "
     "Every name you left in the text will be sent."
-)
-_NO_NAME_MODEL = (
-    "MyBot has no language model for names. It finds the names on your list and a few others, "
-    "such as in greetings. Read the text and look for names yourself."
 )
 
 
@@ -46,8 +42,7 @@ class Review:
     parts: list[Part]
     words: list[masking.Word]
     self_redacted: bool = False
-    # A language model can take this place later.
-    detector: masking.NameDetector = masking.RuleNames()
+    detector: masking.NameDetector = field(default_factory=name_model.detector)
 
     def run(self, deliver: Callable[[str], None]) -> bool:
         """Return True after a typed yes. `deliver` gets the text once the answer is logged."""
@@ -100,8 +95,7 @@ class Review:
                 total[label] = total.get(label, 0) + 1
             items = ", ".join(f"{label} {count}" for label, count in total.items())
             show(f"Masked: {items or 'nothing'}")
-            if not self.detector.finds_all_kinds:
-                show(_NO_NAME_MODEL)
+            show(self.detector.note)
             if masked.leftovers:
                 show(f"NOT masked, but like a word on your list: {', '.join(masked.leftovers)}")
             possible = masking.possible_names(masked.texts)
