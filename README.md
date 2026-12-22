@@ -2,7 +2,7 @@
 
 MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-**Status:** Early development. MyBot now has a setup skill and a draft skill for Claude Code, Gemini CLI and GitHub Copilot in VS Code, and instructions for an agent in Microsoft 365 Copilot. They are new: no draft from a real AI model has been tested yet, so MyBot is not ready for real work.
+**Status:** Early development. MyBot supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are **experimental**: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only ([results](#what-was-tried)). Nobody has used MyBot for real messages yet, so it is not ready for real work.
 
 > **Your responsibility**
 >
@@ -35,7 +35,7 @@ There is no release yet. To try MyBot, you need Python 3.11 or later and a copy 
 
    If your system has no `python` command, use `python3`, or `py` on Windows. If you install into a virtual environment, activate it in every terminal you use for MyBot, also the one where you start your AI tool.
 
-2. Install the part for your AI tool.
+2. Install the part for your AI tool. Only Claude Code is supported; the others are experimental.
 
    **Claude Code:**
 
@@ -46,7 +46,7 @@ There is no release yet. To try MyBot, you need Python 3.11 or later and a copy 
 
    Claude Code reads the plugin from this folder, so keep it.
 
-   **Gemini CLI:**
+   **Gemini CLI (experimental):**
 
    ```sh
    cd wrappers/gemini
@@ -55,7 +55,7 @@ There is no release yet. To try MyBot, you need Python 3.11 or later and a copy 
 
    Gemini CLI asks whether you trust this folder, and then shows what the extension adds: two skills and one policy file. Read it, then answer. Gemini CLI keeps its own copy, so after an update of MyBot run `gemini extensions update mybot`. Since June 2026, Google offers Gemini CLI for Gemini Code Assist Standard or Enterprise licenses and paid API keys, [not for free or Google AI plans](https://github.com/google-gemini/gemini-cli#readme). MyBot does not support its successor for those plans, Antigravity CLI.
 
-   **GitHub Copilot in VS Code:** copy the two skill folders to your personal skills folder. On macOS and Linux:
+   **GitHub Copilot in VS Code (experimental):** copy the two skill folders to your personal skills folder. On macOS and Linux:
 
    ```sh
    mkdir -p ~/.copilot/skills
@@ -79,7 +79,7 @@ There is no release yet. To try MyBot, you need Python 3.11 or later and a copy 
 
 ### Microsoft 365 Copilot
 
-Copilot cannot run commands or read your local files. You set up MyBot in the terminal, upload one file with your masked profile, and make an agent with MyBot's instructions. This describes Microsoft's documentation of December 2026. It was not tested in a real Microsoft 365 account, and no draft of the agent was tested.
+**Experimental.** Copilot cannot run commands or read your local files. You set up MyBot in the terminal, upload one file with your masked profile, and make an agent with MyBot's instructions. This describes Microsoft's documentation of December 2026. It was not tested in a real Microsoft 365 account, and no draft of the agent was tested.
 
 **What you need**
 
@@ -119,7 +119,7 @@ To draft, run `mask`, paste the masked text into the agent, and run `restore` on
 
 ### Permissions in Gemini CLI
 
-This describes version 0.74.1 (December 2026), from its documentation and code. No signed-in session was tested.
+**Experimental.** This describes version 0.74.1 (December 2026), from its documentation and code. No signed-in session was tested.
 
 | Gemini CLI asks | What to choose |
 |---|---|
@@ -135,7 +135,7 @@ This describes version 0.74.1 (December 2026), from its documentation and code. 
 
 ### Permissions in GitHub Copilot in VS Code
 
-This describes the **Copilot** harness in the VS Code documentation of December 15, 2026. It was not tested in VS Code, and it changes often. Keep the permission level on **Manual permissions**, the default.
+**Experimental.** This describes the **Copilot** harness in the VS Code documentation of December 15, 2026. It was not tested in VS Code, and it changes often. Keep the permission level on **Manual permissions**, the default.
 
 | VS Code asks | What to choose |
 |---|---|
@@ -213,7 +213,7 @@ Use this only if you cannot install Python because of a company rule. It is neve
 - Every draft starts with `Data reduction: OFF`. There is nothing to restore.
 - Examples get names such as `unmasked-1.md`, so you can tell them from masked ones. They can hold real names, and they are sent with every draft for that audience. To delete your data, delete the profile folder.
 - **If Python becomes available later,** install the package and run setup again. Your profile stays. `profile check` reports the unmasked examples, and MyBot does not draft until you have masked each one with `add-example` and deleted the old file.
-- Only the AI model follows these rules. No program enforces them, and they were not tested with a real model yet.
+- Only the AI model follows these rules. No program enforces them. They were tried in Claude Code only, with six invented conversations.
 - The rules are in a second file beside each skill, `no-python.md`. Your AI tool may ask before it reads that file.
 
 **In Microsoft 365 Copilot,** make an agent as in [steps 4 to 7](#microsoft-365-copilot), but copy [instructions-no-python.md](wrappers/m365/instructions-no-python.md) into **Instructions** and upload nothing yet. The agent shows the warning, asks the setup questions, and gives you your profile as text. Save it as `mybot-profile-unmasked.txt` and upload it to the agent. If Python becomes available later, delete this agent and start with the normal steps.
@@ -411,7 +411,7 @@ The plan builds on these, but they are not yet confirmed and may change.
 | ID | Assumption |
 |---|---|
 | A1 | The name mapping lives outside the profile folder |
-| A2 | Version 1 targets Claude Code, Gemini CLI and GitHub Copilot in VS Code |
+| A2 | Version 1 supports Claude Code. Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental. Decided by the product owner on 2026-12-22 |
 | A3 | Default red lines are HR and performance, pricing and contracts, delivery date commitments, and conflicts |
 | A4 | First languages are English and Turkish |
 | A5 | MyBot makes no network calls of its own while running: no server, no telemetry, no update check. Downloading a language model during installation is the only exception |
@@ -421,17 +421,27 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap
 
-All nine milestones are built. MyBot has not been tried in a signed-in AI tool, and some questions, such as a legal review, still need an answer before a release.
+All nine milestones are built. Only Claude Code was tried signed in, and some questions, such as a legal review, still need an answer before a release.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)
 3. Mask, check before sending, and restore (built)
 4. Examples, learn, compact and wipe (built)
-5. Setup and draft skills in Claude Code (built; not tried in a signed-in tool)
-6. Gemini CLI and GitHub Copilot wrappers (built; not tried in a signed-in tool)
-7. No-Python mode (built; not tried in a signed-in tool)
+5. Setup and draft skills in Claude Code (built; tried signed in on Linux, with invented data)
+6. Gemini CLI and GitHub Copilot wrappers (experimental; built, not tried in a signed-in tool)
+7. No-Python mode (built; tried in Claude Code only, with invented data)
 8. Paste guard (built; for Claude Code and Gemini CLI, not possible in GitHub Copilot; not tested on Windows and macOS)
-9. Microsoft 365 Copilot version (built; not tested in a Microsoft 365 account)
+9. Microsoft 365 Copilot version (experimental; built, not tested in a Microsoft 365 account)
+
+### What was tried
+
+On 2026-12-22, with Claude Code 2.1.355 on Linux, signed in, and invented data only:
+
+- **Drafts:** `scripts/eval_drafts.py` ran its 16 fixtures, and 15 passed. In the other one, the log was damaged. MyBot rightly refused to draft, but named the no-Python mode, which the check forbids. This happened in 3 of 5 runs, and it never offered that mode.
+- **From install to a restored draft:** the install steps above, setup, `add-example`, `mask`, a draft, `restore` and `learn`, with one message in Turkish and one in English. Claude played the user.
+- **Not tried:** real messages, a real user, Windows, macOS, the optional name model together with a draft, and every experimental tool.
+
+Answers of a model vary, so a later run can differ.
 
 ## Documents
 

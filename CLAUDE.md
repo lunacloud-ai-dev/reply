@@ -9,13 +9,15 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 ## Current state
 
 - All nine milestones are built. Milestones 1 (config, folders, profile format), 2 (consent and activity log), 3 (masking, check before sending, restore), 4 (examples, learn, compact, wipe), 5 (setup and draft skills in Claude Code), 6 (Gemini CLI and Copilot wrappers), 7 (no-Python mode), 8 (paste guard) and 9 (Microsoft 365 Copilot) are approved and merged. No further milestone is planned.
-- Open in milestone 5: a Claude agent followed the draft skill for all 16 fixtures and passed, but the skills were never tried inside a signed-in tool. Run `python scripts/eval_drafts.py` where Claude Code is signed in, and read the results.
+- Only Claude Code is supported. Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental. The product owner decided this on 2026-12-22 (ADR decision 89).
+- Milestone 5 was tried in a signed-in Claude Code on 2026-12-22 (Linux, invented data): 15 of 16 fixtures passed, and setup, mask, draft, restore and learn worked from start to finish. The README section "What was tried" has the results; keep it current. No person has used MyBot with real messages.
+- Open in milestone 5: the fixture `python-damaged-log` failed in 3 of 5 runs. MyBot refuses to draft, as it should, but names the no-Python mode. Fix the skill text, not the check.
 - Open in milestone 6: neither wrapper was tried in a signed-in tool, and Google limits Gemini CLI to company licenses and paid API keys (spec section 15).
-- Open in milestone 7: the mode is only skill text, so nothing technical enforces it. Its six conversations are part of the 16 fixtures.
+- Open in milestone 7: the mode is only skill text, so nothing technical enforces it. Its six conversations are part of the 16 fixtures, tried in Claude Code only.
 - Open in milestone 8: the guard works in Claude Code and Gemini CLI only, because GitHub Copilot cannot block a prompt (spec section 8). It was tried on Linux, not on Windows or macOS.
 - Open in milestone 9: no agent was made in a real Microsoft 365 account. The limits come from Microsoft's documentation (spec section 10).
 - A security review on 2026-12-22 led to one pull request with fixes for all its findings. Its tests are in `tests/test_security.py`. MyBot is not proof against prompt injection, and no text may say so.
-- Before a release: the open questions in spec section 15, and a trial in each signed-in tool.
+- Before a release: the open questions in spec section 15, and a trial by a real user. An experimental tool needs a signed-in trial before it is called supported.
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 

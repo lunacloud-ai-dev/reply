@@ -60,7 +60,7 @@ Never continue without masking in any other case. A MyBot command that reports a
 
 Ask, one at a time:
 
-1. Which AI tool does your company policy allow for work messages? If it is not Gemini CLI, stop. Say that MyBot must be set up in the allowed tool, and that MyBot supports Claude Code, Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot. For Microsoft 365 Copilot, the user runs `python -EP -m mybot init --interactive` in a separate terminal. If the user does not know, stop and ask them to find out first.
+1. Which AI tool does your company policy allow for work messages? If it is not Gemini CLI, stop. Say that MyBot must be set up in the allowed tool, that MyBot supports Claude Code, and that Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental: MyBot was never tried in them. For Microsoft 365 Copilot, the user runs `python -EP -m mybot init --interactive` in a separate terminal. If the user does not know, stop and ask them to find out first.
 2. Which provider and model does Gemini CLI use? Suggest what you know about this session, and let the user confirm it.
 3. Where should MyBot keep the profile folder? Offer the default, `~/.mybot/profile`. Skip this question if a profile exists already. If the user made a profile without Python before, use that folder. Gemini CLI may need permission to read the folder. A synced folder also copies the profile to that service.
 

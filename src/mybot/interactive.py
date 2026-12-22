@@ -57,7 +57,8 @@ def ask_settings(user: Terminal, changes: dict[str, Any]) -> None:
             user,
             "Which AI tool does your company policy allow for work messages? If you do not know, "
             "press Enter to stop, and find out first.\n"
-            f"MyBot supports: {', '.join(config.TOOLS)}. For Microsoft 365 Copilot, type m365",
+            f"Type one of: {', '.join(config.TOOLS)}. For Microsoft 365 Copilot, type m365. "
+            "MyBot supports claude-code. The others are experimental, never tried signed in.",
             lambda text: None if text in config.TOOLS else "is not one of these tools",
         )
     for name, question, suggested in zip(
