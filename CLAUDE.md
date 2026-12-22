@@ -8,7 +8,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Current state
 
-- All nine milestones are built. Milestones 1 (config, folders, profile format), 2 (consent and activity log), 3 (masking, check before sending, restore), 4 (examples, learn, compact, wipe), 5 (setup and draft skills in Claude Code) and 6 (Gemini CLI and Copilot wrappers) are approved and merged. Milestones 7 (no-Python mode), 8 (paste guard) and 9 (Microsoft 365 Copilot) are waiting for review. No further milestone is planned.
+- All nine milestones are built. Milestones 1 (config, folders, profile format), 2 (consent and activity log), 3 (masking, check before sending, restore), 4 (examples, learn, compact, wipe), 5 (setup and draft skills in Claude Code), 6 (Gemini CLI and Copilot wrappers), 7 (no-Python mode), 8 (paste guard) and 9 (Microsoft 365 Copilot) are approved and merged. No further milestone is planned.
 - Open in milestone 5: a Claude agent followed the draft skill for all 16 fixtures and passed, but the skills were never tried inside a signed-in tool. Run `python scripts/eval_drafts.py` where Claude Code is signed in, and read the results.
 - Open in milestone 6: neither wrapper was tried in a signed-in tool, and Google limits Gemini CLI to company licenses and paid API keys (spec section 15).
 - Open in milestone 7: the mode is only skill text, so nothing technical enforces it. Its six conversations are part of the 16 fixtures.

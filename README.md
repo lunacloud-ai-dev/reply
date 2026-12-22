@@ -389,7 +389,7 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap
 
-All nine milestones are built; milestones 7 to 9 are waiting for review. MyBot has not been tried in a signed-in AI tool, and some questions, such as a legal review, still need an answer before a release.
+All nine milestones are built. MyBot has not been tried in a signed-in AI tool, and some questions, such as a legal review, still need an answer before a release.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)
@@ -397,9 +397,9 @@ All nine milestones are built; milestones 7 to 9 are waiting for review. MyBot h
 4. Examples, learn, compact and wipe (built)
 5. Setup and draft skills in Claude Code (built; not tried in a signed-in tool)
 6. Gemini CLI and GitHub Copilot wrappers (built; not tried in a signed-in tool)
-7. No-Python mode (built, waiting for review; not tried in a signed-in tool)
-8. Paste guard (built, waiting for review; for Claude Code and Gemini CLI, not possible in GitHub Copilot; not tested on Windows and macOS)
-9. Microsoft 365 Copilot version (built, waiting for review; not tested in a Microsoft 365 account)
+7. No-Python mode (built; not tried in a signed-in tool)
+8. Paste guard (built; for Claude Code and Gemini CLI, not possible in GitHub Copilot; not tested on Windows and macOS)
+9. Microsoft 365 Copilot version (built; not tested in a Microsoft 365 account)
 
 ## Documents
 
