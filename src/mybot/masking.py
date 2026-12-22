@@ -185,7 +185,7 @@ def _word_spans(text: str, folded: str, word: Word, spelling: dict[Word, str]) -
 class NameDetector(Protocol):
     """Finds names that are not on the user's list. A language model can take this place."""
 
-    finds_all_kinds: bool  # False: warn the user that most names will not be found.
+    note: str  # What the user must know before relying on it. Shown at every check.
 
     def names(self, text: str) -> Iterable[tuple[str, str]]:
         """Return pairs of a label from WORD_LABELS and a name as it is written in the text."""
@@ -215,10 +215,26 @@ _NOT_A_NAME = set(
 )
 
 
+def trim_name(name: str) -> str:
+    """Remove titles, Turkish suffixes and punctuation around a name. "" means no name is left."""
+    words = [word.strip('.,;:!?()[]"*') for word in name.split()]
+    while words and fold(words[0]) in _NOT_A_NAME | {""}:
+        words.pop(0)
+    while words and fold(words[-1]) in _NOT_A_NAME | {""}:
+        words.pop()
+    if words:  # "Yılmaz'ın" holds the name Yılmaz, but O'Brien is whole.
+        stem = re.split(rf"[{_QUOTES}]", words[-1])[0]
+        words[-1] = stem if len(stem) >= 3 else words[-1]
+    return "" if word_problem(" ".join(words)) else " ".join(words)
+
+
 class RuleNames:
     """Finds a few names from greetings, titles and company endings. It misses most names."""
 
-    finds_all_kinds = False
+    note = (
+        "MyBot has no language model for names. It finds the names on your list and a few others, "
+        "such as in greetings. Read the text and look for names yourself."
+    )
 
     def names(self, text: str) -> Iterable[tuple[str, str]]:
         folded = fold(text)
@@ -236,11 +252,9 @@ class RuleNames:
                     name = self._capital_run(words[::-1])[::-1]
                 else:
                     name = self._capital_run(words)
-                if name:  # "Sayın Yılmaz'ın" holds the name Yılmaz, but O'Brien is whole.
-                    stem = re.split(rf"[{_QUOTES}]", name[-1])[0]
-                    name[-1] = stem if len(stem) >= 3 else name[-1]
-                if name and word_problem(" ".join(name)) is None:
-                    yield label, " ".join(name)
+                found = trim_name(" ".join(name))
+                if found:
+                    yield label, found
 
     @staticmethod
     def _capital_run(words: list[str]) -> list[str]:

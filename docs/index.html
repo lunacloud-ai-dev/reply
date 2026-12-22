@@ -1719,7 +1719,7 @@
       <li class="tool-card"><h3>Consent and activity log</h3><p>A local log records what you approved and when. It holds only metadata, never message text or names.</p><span class="tag">Built, not released</span></li>
       <li class="tool-card"><h3>Learning from your edits</h3><p>A local command saves your final version as a new masked example, after you have seen it and typed <code>yes</code>. Later drafts will be able to use it.</p><span class="tag">Built, not released</span></li>
       <li class="tool-card"><h3>Your approved AI tool</h3><p>Skills for Claude Code, Gemini CLI and GitHub Copilot in VS Code exist, and share one profile. Microsoft 365 Copilot comes in the last milestone.</p><span class="tag">Built, drafts not tested</span></li>
-      <li class="tool-card"><h3>English and Turkish first</h3><p>These are the first two planned languages. Turkish personal names are hard to detect, so your own mask-word list will matter most.</p><span class="tag tag-planned">Planned</span></li>
+      <li class="tool-card"><h3>English and Turkish first</h3><p>These are the first two planned languages. Turkish personal names are hard to detect, so there is an optional language model that finds them on your computer. Your own mask-word list still matters.</p><span class="tag tag-planned">Planned</span></li>
       <li class="tool-card"><h3>Your profile, your folder</h3><p>Your profile lives in a folder you can see, move or wipe. Plugin updates never change or delete it.</p><span class="tag">Built, not released</span></li>
       <li class="tool-card"><h3>Optional paste guard</h3><p>A hook, off by default, will block a prompt that contains one of your mask words. It targets one mistake: pasting the original text.</p><span class="tag tag-planned">Planned</span></li>
     </ul>
@@ -1821,7 +1821,7 @@
       <ul>
         <li>Python 3.10 or later.</li>
         <li>Windows, macOS or Linux.</li>
-        <li>Only the Python standard library. Presidio, a tool that detects names, will be an optional extra.</li>
+        <li>Only the Python standard library. A language model that finds names is an optional extra, with a one-time download of 440 MB.</li>
         <li>Two parts: a Python package that you install separately, and a wrapper for your AI tool.</li>
         <li>An AI tool that your company allows. Claude Code, Gemini CLI and GitHub Copilot in VS Code come first. Google offers Gemini CLI for company licenses and paid API keys only. A Microsoft 365 Copilot version is the last milestone.</li>
       </ul>
@@ -1839,6 +1839,7 @@
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent check --tool T</code></th><td role="cell">Report whether your consent is valid</td><td role="cell">You or the AI tool</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot consent revoke</code></th><td role="cell">Log that you withdraw consent</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot mask</code></th><td role="cell">Mask the clipboard, a file or standard input, then copy the result after you type <code>yes</code></td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot names</code></th><td role="cell">Install or remove the optional language model that finds names</td><td role="cell">You or the AI tool</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot restore</code></th><td role="cell">Put the names back in a draft and list the spots to check</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot add-example --audience A</code></th><td role="cell">Mask and store one of your real replies, or with <code>--decision</code> a past decision and your reasoning</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>python -m mybot learn --audience A</code></th><td role="cell">Mask and store your edited final version</td><td role="cell">You only</td></tr>
@@ -1854,15 +1855,15 @@
 
     <section id="privacy" tabindex="-1" class="doc-section">
       <h2>Privacy and limits <span class="tag tag-planned">Planned</span></h2>
-      <p>MyBot itself will make no network calls while it runs. This is a design assumption that is not confirmed yet. Your AI tool is different: it will receive the masked text, your profile and your examples. Keeping files on your computer does not replace your company's approval.</p>
+      <p>MyBot itself makes no network calls while it runs. Only the installation of the optional name model downloads files. This is a design assumption that is not confirmed yet. Your AI tool is different: it will receive the masked text, your profile and your examples. Keeping files on your computer does not replace your company's approval.</p>
       <h3>What to expect</h3>
       <ul>
-        <li><strong>Masking will miss some names.</strong> MyBot finds the names on your own list, and a few others, such as in greetings. It lists other capitalized words it left in the text, so you can check them.</li>
+        <li><strong>Masking will miss some names.</strong> MyBot finds the names on your own list, and a few others, such as in greetings. An optional language model finds many more, but not all, and is weakest with first names in small letters. It lists other capitalized words it left in the text, so you can check them.</li>
         <li><strong>If masking fails, MyBot will stop.</strong> It will not fall back to the raw text.</li>
         <li><strong>The name mapping will stay on your computer,</strong> in <code>~/.mybot/private/</code>. The AI tool must never read that folder. The mapping will be deleted after a successful restore.</li>
         <li><strong>Turkish suffixes will need your eye.</strong> When a restored name carries a suffix, MyBot will list the spot for you to fix.</li>
         <li><strong>Examples are sent again.</strong> They are stored masked, but your AI tool will receive them with later drafts. A name you miss once is sent each time, until you delete that file.</li>
-        <li><strong>You can delete your data.</strong> <code>wipe</code> deletes what MyBot stored on your computer, except the log. It cannot delete backups, or text your AI tool has received.</li>
+        <li><strong>You can delete your data.</strong> <code>wipe</code> deletes what MyBot stored on your computer, except the log and the optional name model. It cannot delete backups, or text your AI tool has received.</li>
         <li><strong>MyBot will not send messages.</strong> Version 1 will have no Outlook or Teams connector.</li>
         <li><strong>Rules for the AI tool have limits.</strong> The skills tell the AI tool never to run the “You only” commands or read your private folder, and add rules where the tool allows it: Claude Code refuses the usual forms while a skill is active, Gemini CLI refuses them always, and VS Code can only ask you first. That is not a security boundary.</li>
         <li><strong>MyBot cannot stop you from pasting the original text.</strong> An optional paste guard is planned, off by default.</li>
