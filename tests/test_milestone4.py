@@ -207,6 +207,8 @@ READERS = {
     "logview.export_zip",  # A buffer in memory.
     "terminal.open_terminal",  # The keyboard.
     "guard.run",  # Counts what it finds in a prompt, and gives the text to nothing else.
+    "name_model._open",  # The files of the name model, checked by their SHA-256.
+    "name_model.install",  # Opens to write.
     "examples.near_duplicates",  # Text that is masked and approved already.
 }
 KEYBOARD = {"cli._confirmed", "terminal.Terminal.ask"}
