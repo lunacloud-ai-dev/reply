@@ -86,6 +86,18 @@ def skills(folder: str, tool: str, tool_name: str, read_access: str, fields: str
     return files
 
 
+# The paste guard is a second plugin or extension, so installing MyBot never turns it on.
+GUARD = "mybot-paste-guard"
+GUARD_DESCRIPTION = (
+    "Optional: blocks a prompt that has one of your MyBot mask words, a secret, an email address "
+    "or a phone number. It is a helper and can miss some."
+)
+
+
+def guard_script() -> str:
+    return (ROOT / "scripts" / "paste_guard.py").read_text(encoding="utf-8")
+
+
 # ---- Claude Code -----------------------------------------------------------
 # https://code.claude.com/docs/en/plugins-reference
 # https://code.claude.com/docs/en/skills
@@ -115,6 +127,47 @@ def _yaml_list(name: str, items: Iterable[str]) -> str:
     return f"{name}:\n" + "".join(f"  - '{item}'\n" for item in items)
 
 
+def _claude_guard() -> Files:
+    """https://code.claude.com/docs/en/hooks and .../plugins/manifest-reference
+
+    Without a shell, one command works on every system. `onFailure` also blocks the prompt when
+    Python is missing, crashes or takes too long. It needs Claude Code 2.1.295 or later.
+    """
+    folder = "wrappers/claude/paste-guard"
+    hook = {
+        "type": "command",
+        "command": "${user_config.python}",
+        "args": ["${CLAUDE_PLUGIN_ROOT}/paste_guard.py", "claude-code"],
+        "timeout": 30,
+        "onFailure": "block",
+        "statusMessage": "MyBot paste guard",
+    }
+    python = {
+        "type": "string",
+        "title": "Python command",
+        "description": "The Python that has MyBot: python, python3, py or a full path",
+        "default": "python",
+    }
+    return {
+        f"{folder}/.claude-plugin/plugin.json": to_json(
+            {
+                "name": GUARD,
+                "displayName": "MyBot paste guard",
+                "version": version(),
+                "description": GUARD_DESCRIPTION,
+                "author": {"name": "lunacloud"},
+                "homepage": "https://lunacloud-ai-dev.github.io/mybot/",
+                "license": "MIT",
+                "userConfig": {"python": python},
+            }
+        ),
+        f"{folder}/hooks/hooks.json": to_json(
+            {"description": GUARD_DESCRIPTION, "hooks": {"UserPromptSubmit": [{"hooks": [hook]}]}}
+        ),
+        f"{folder}/paste_guard.py": guard_script(),
+    }
+
+
 def claude() -> Files:
     fields = _yaml_list("allowed-tools", CLAUDE_ALLOW) + _yaml_list("disallowed-tools", CLAUDE_DENY)
     folder = "wrappers/claude"
@@ -128,6 +181,11 @@ def claude() -> Files:
                 "owner": owner,
                 "plugins": [
                     {"name": "mybot", "source": f"./{folder}", "description": DESCRIPTION},
+                    {
+                        "name": GUARD,
+                        "source": f"./{folder}/paste-guard",
+                        "description": GUARD_DESCRIPTION,
+                    },
                 ],
             }
         ),
@@ -150,6 +208,7 @@ def claude() -> Files:
             "Ask the user to type `/add-dir FOLDER`",
             fields,
         ),
+        **_claude_guard(),
     }
 
 
@@ -195,6 +254,43 @@ denyMessage = "This MyBot folder holds real names. AI tools must not open it."
 """
 
 
+# Gemini CLI blocks only on an answer, or on an exit code other than 0 and 1. It runs the command
+# in bash, or in PowerShell on Windows, so each gets its own extension. Both try each Python and
+# accept only an exit code of 0, which the script gives after it has printed an answer.
+_NO_PYTHON = "The MyBot paste guard found no working Python with MyBot, so the prompt is blocked."
+GEMINI_GUARD = {
+    "macos-linux": (
+        "for python in python python3; do "
+        '"$python" "${extensionPath}/paste_guard.py" gemini-cli && exit 0; '
+        "done; "
+        f"echo '{_NO_PYTHON}' >&2; exit 2"
+    ),
+    "windows": (
+        "foreach ($python in 'python', 'py') { "
+        "$LASTEXITCODE = 3; "
+        '& $python "${extensionPath}/paste_guard.py" gemini-cli; '
+        "if ($LASTEXITCODE -eq 0) { exit 0 } }; "
+        f"[Console]::Error.WriteLine('{_NO_PYTHON}'); exit 2"
+    ),
+}
+
+
+def _gemini_guard() -> Files:
+    """https://geminicli.com/docs/hooks/reference/"""
+    files = {}
+    for system, command in GEMINI_GUARD.items():
+        folder = f"wrappers/gemini/paste-guard-{system}"
+        hook = {"type": "command", "name": GUARD, "command": command, "timeout": 60000}
+        files[f"{folder}/gemini-extension.json"] = to_json(
+            {"name": GUARD, "version": version(), "description": GUARD_DESCRIPTION}
+        )
+        files[f"{folder}/hooks/hooks.json"] = to_json(
+            {"hooks": {"BeforeAgent": [{"hooks": [hook]}]}}
+        )
+        files[f"{folder}/paste_guard.py"] = guard_script()
+    return files
+
+
 def gemini() -> Files:
     folder = "wrappers/gemini"
     access = "Ask the user to type `/directory add FOLDER`"
@@ -204,12 +300,16 @@ def gemini() -> Files:
         ),
         f"{folder}/policies/mybot.toml": _gemini_policy(),
         **skills(f"{folder}/skills", "gemini-cli", "Gemini CLI", access),
+        **_gemini_guard(),
     }
 
 
 # ---- GitHub Copilot in VS Code ---------------------------------------------
 # https://code.visualstudio.com/docs/agents/reference/agent-skills-reference
 # https://code.visualstudio.com/docs/agents/run/approvals
+#
+# There is no paste guard: Copilot ignores what a command says about a submitted prompt.
+# https://docs.github.com/en/copilot/reference/hooks-reference
 #
 # The skills have no `allowed-tools`: Copilot matches `python` without its arguments, so a rule
 # for `profile check` would also allow `mask`.

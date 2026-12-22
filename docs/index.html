@@ -1721,7 +1721,7 @@
       <li class="tool-card"><h3>Your approved AI tool</h3><p>Skills for Claude Code, Gemini CLI and GitHub Copilot in VS Code exist, and share one profile. Microsoft 365 Copilot comes in the last milestone.</p><span class="tag">Built, drafts not tested</span></li>
       <li class="tool-card"><h3>English and Turkish first</h3><p>These are the first two planned languages. Turkish personal names are hard to detect, so your own mask-word list will matter most.</p><span class="tag tag-planned">Planned</span></li>
       <li class="tool-card"><h3>Your profile, your folder</h3><p>Your profile lives in a folder you can see, move or wipe. Plugin updates never change or delete it.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>Optional paste guard</h3><p>A hook, off by default, will block a prompt that contains one of your mask words. It targets one mistake: pasting the original text.</p><span class="tag tag-planned">Planned</span></li>
+      <li class="tool-card"><h3>Optional paste guard</h3><p>A hook, off by default, blocks a prompt that contains one of your mask words, a secret, an email address or a phone number. It targets one mistake: pasting the original text. It works in Claude Code and Gemini CLI, not in GitHub Copilot.</p><span class="tag">Built, not released</span></li>
     </ul>
   </section>
 
@@ -1865,7 +1865,7 @@
         <li><strong>You can delete your data.</strong> <code>wipe</code> deletes what MyBot stored on your computer, except the log. It cannot delete backups, or text your AI tool has received.</li>
         <li><strong>MyBot will not send messages.</strong> Version 1 will have no Outlook or Teams connector.</li>
         <li><strong>Rules for the AI tool have limits.</strong> The skills tell the AI tool never to run the “You only” commands or read your private folder, and add rules where the tool allows it: Claude Code refuses the usual forms while a skill is active, Gemini CLI refuses them always, and VS Code can only ask you first. That is not a security boundary.</li>
-        <li><strong>MyBot cannot stop you from pasting the original text.</strong> An optional paste guard is planned, off by default.</li>
+        <li><strong>MyBot cannot stop you from pasting the original text.</strong> An optional paste guard, off by default, catches some of these mistakes in Claude Code and Gemini CLI. GitHub Copilot has no way to block a prompt. The guard can miss names, and it does not check most files.</li>
         <li><strong>If your company blocks Python, nothing can be masked.</strong> Real names go to the AI provider, and there is no log. The skills tell the AI tool to ask for a clear yes first, to stop without one, and to start every draft with <code>Data reduction: OFF</code>. An error in MyBot is never a reason for this mode.</li>
       </ul>
       <h3>The activity log</h3>
@@ -1875,7 +1875,7 @@
 
     <section id="roadmap" tabindex="-1" class="doc-section">
       <h2>Roadmap</h2>
-      <p>Milestones 1 to 7 are built; milestones 4 to 7 are waiting for review. Milestone 8 is next. Work will stop for review after each one. There are no dates.</p>
+      <p>Milestones 1 to 8 are built; milestones 4 to 8 are waiting for review. Milestone 9 is next. Work will stop for review after each one. There are no dates.</p>
       <ol class="roadmap" role="list">
         <li class="roadmap-item"><h3>1. Config, folders and profile schema <span class="tag">Built</span></h3><p>A moved profile is found, and a missing or broken config gives a clear message.</p></li>
         <li class="roadmap-item"><h3>2. Consent and activity log <span class="tag">Built</span></h3><p>Changes to log entries are detected. A new tool, model or data source needs new consent.</p></li>
@@ -1884,8 +1884,8 @@
         <li class="roadmap-item"><h3>5. Setup and draft skills in Claude Code <span class="tag">Built, drafts not tested</span></h3><p>A new user can go from install to a first draft. The local steps are tested; the drafts of a real model are not.</p></li>
         <li class="roadmap-item"><h3>6. Gemini CLI and Copilot wrappers <span class="tag">Built, not tested signed in</span></h3><p>The same profile works in both. The prompts each tool shows are documented.</p></li>
         <li class="roadmap-item"><h3>7. No-Python mode <span class="tag">Built, drafts not tested</span></h3><p>For companies that block Python. It needs explicit confirmation, and every draft must show that data reduction is off.</p></li>
-        <li class="roadmap-item"><h3>8. Paste guard <span class="tag">Next, not started</span></h3><p>A prompt with a mask word will be blocked in each supported tool.</p></li>
-        <li class="roadmap-item"><h3>9. Microsoft 365 Copilot version <span class="tag tag-planned">Planned</span></h3><p>Instructions and an exported, masked profile for upload.</p></li>
+        <li class="roadmap-item"><h3>8. Paste guard <span class="tag">Built, not released</span></h3><p>A prompt with a mask word is blocked in Claude Code and Gemini CLI. If the guard cannot check, it blocks too. It is not tested on Windows and macOS yet.</p></li>
+        <li class="roadmap-item"><h3>9. Microsoft 365 Copilot version <span class="tag">Next, not started</span></h3><p>Instructions and an exported, masked profile for upload.</p></li>
       </ol>
     </section>
 

@@ -381,6 +381,7 @@ _LABELS = "|".join(
 # Also accepts what AI tools and Markdown make of a placeholder: "Person_1" and "PERSON\_1".
 _PLACEHOLDER = re.compile(rf"(?<![^\W_])(?:{_LABELS})\\?_\d{{1,9}}(?!\d)", re.IGNORECASE)
 _TOKEN = re.compile(rf"(?i:{_PLACEHOLDER.pattern})|\[(?:{'|'.join(MASK_LABELS)})\]|.", re.DOTALL)
+_OWN = re.compile(rf"{_PLACEHOLDER.pattern}|\[(?:{'|'.join(MASK_LABELS)})\]", re.IGNORECASE)
 _AFTER = re.compile(rf"([{_QUOTES}]?)([^\W\d_]+)")
 
 
@@ -570,3 +571,31 @@ def replace_unnumbered(text: str, old: str, new: str) -> str:
             result.append(tokens[position])
             position += 1
     return "".join(result)
+
+
+# ---- the paste guard -------------------------------------------------------
+
+
+def count_found(text: str, words: Sequence[Word]) -> dict[str, int]:
+    """Count the different items of each label, without replacing anything.
+
+    MyBot's own placeholders do not count, not even if "Person" is a mask word.
+    """
+    text = clean(text)
+    folded = fold(text)
+    parts = dict.fromkeys(part for word in words for part in _with_parts(word))
+    spans = [span for word in parts for span in _word_spans(text, folded, word, {})]
+    spans += _pattern_spans(text, folded)
+    own = [match.span() for match in _OWN.finditer(text)]
+    spans = [
+        span
+        for span in spans
+        if not any(start <= span.start and span.end <= end for start, end in own)
+    ]
+    counts = {}
+    for label in MASK_LABELS:
+        # Join only within a label, or a link would swallow the email address inside it.
+        merged = _merge(text, [span for span in spans if span.label == label])
+        if merged:
+            counts[label] = len({fold(text[span.start : span.end]) for span in merged})
+    return counts

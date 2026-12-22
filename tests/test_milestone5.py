@@ -89,7 +89,8 @@ class WrapperTest(unittest.TestCase):
     def test_the_manifests_agree(self) -> None:
         market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         manifest = json.loads((CLAUDE / ".claude-plugin" / "plugin.json").read_text("utf-8"))
-        [entry] = market["plugins"]
+        entry, guard = market["plugins"]
+        self.assertEqual(guard["name"], wrappers.GUARD)
         self.assertEqual(entry["name"], manifest["name"])
         self.assertEqual((ROOT / entry["source"]).resolve(), CLAUDE)
         self.assertEqual(manifest["version"], wrappers.version())
@@ -118,7 +119,7 @@ class WrapperTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("claude"), "needs Claude Code")
     def test_claude_code_accepts_the_plugin(self) -> None:
         with tempfile.TemporaryDirectory() as home:
-            for path in (ROOT, CLAUDE):
+            for path in (ROOT, CLAUDE, CLAUDE / "paste-guard"):
                 result = subprocess.run(
                     [str(shutil.which("claude")), "plugin", "validate", "--strict", str(path)],
                     capture_output=True,

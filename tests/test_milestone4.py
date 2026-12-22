@@ -206,6 +206,7 @@ READERS = {
     "logview.write_new_file",  # Opens to create.
     "logview.export_zip",  # A buffer in memory.
     "terminal.open_terminal",  # The keyboard.
+    "guard.run",  # Counts what it finds in a prompt, and gives the text to nothing else.
     "examples.near_duplicates",  # Text that is masked and approved already.
 }
 KEYBOARD = {"cli._confirmed", "terminal.Terminal.ask"}

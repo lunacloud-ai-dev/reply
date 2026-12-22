@@ -436,6 +436,7 @@ def _wipe(args: argparse.Namespace) -> int:
         print("Delete them yourself if you do not need them.")
         return 1
     print("Your MyBot data is deleted. To use MyBot again, run init and give new consent.")
+    print("If you use the paste guard, turn it off now. Without a mask-word file it blocks all.")
     return 0
 
 

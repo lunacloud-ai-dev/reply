@@ -1,0 +1,22 @@
+{
+  "description": "Optional: blocks a prompt that has one of your MyBot mask words, a secret, an email address or a phone number. It is a helper and can miss some.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${user_config.python}",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/paste_guard.py",
+              "claude-code"
+            ],
+            "timeout": 30,
+            "onFailure": "block",
+            "statusMessage": "MyBot paste guard"
+          }
+        ]
+      }
+    ]
+  }
+}
