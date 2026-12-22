@@ -8,7 +8,8 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Current state
 
-- Milestone 1 (config, folders, profile format) is approved. Milestone 2 (consent and activity log) is built and waiting for review. Next, after approval: milestone 3 (spec section 12).
+- Milestones 1 (config, folders, profile format) and 2 (consent and activity log) are approved. Milestone 3 (masking, check before sending, restore) is built and waiting for review. Next, after approval: milestone 4 (spec section 12).
+- Open in milestone 3: which language model finds Turkish names (spec section 15).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 
