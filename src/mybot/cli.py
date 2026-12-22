@@ -17,6 +17,7 @@ from mybot import (
     activity,
     config,
     consent,
+    examples,
     logview,
     masking,
     private_store,
@@ -284,13 +285,26 @@ def _default_inputs(paths: list[str]) -> Sequence[str | None]:
     return ["-"] if piped else [None]
 
 
+def _read_parts(inputs: Sequence[tuple[str, str | None]]) -> list[review.Part]:
+    """Read raw text. The only thing to do with it is a Review, which masks it."""
+    parts = [review.Part(source, _read_input(path)) for source, path in inputs]
+    if not all(masking.clean(part.text).strip() for part in parts):
+        raise MybotError("There is no text to mask in at least one input. Nothing was done.")
+    return parts
+
+
+def _prepare_masking() -> tuple[dict[str, Any], list[masking.Word]]:
+    """Check the consent and load what every masking command needs."""
+    terms = consent.current_terms()
+    _show_notes(consent.check(terms["tool"]))
+    words = private_store.load_words()
+    private_store.delete_old_mappings()
+    return terms, words
+
+
 def _mask(args: argparse.Namespace) -> int:
     with terminal.open_terminal() as user:
-        terms = consent.current_terms()
-        _show_notes(consent.check(terms["tool"]))
-        words = private_store.load_words()
-        private_store.delete_old_mappings()
-
+        terms, words = _prepare_masking()
         allowed = terms["data_sources"]
         source = args.source
         if source is None:
@@ -304,16 +318,114 @@ def _mask(args: argparse.Namespace) -> int:
                     "in profile.json, then give new consent."
                 )
 
-        parts = [review.Part(source, _read_input(path)) for path in _default_inputs(args.files)]
-        parts += [review.Part("document", _read_input(path)) for path in args.document]
-        if not all(masking.clean(part.text).strip() for part in parts):
-            raise MybotError("There is no text to mask in at least one input. Nothing was copied.")
-
+        parts = _read_parts(
+            [(source, path) for path in _default_inputs(args.files)]
+            + [("document", path) for path in args.document]
+        )
         check = review.Review(user, terms, "mask", parts, words, args.self_redacted)
         if not check.run(_copy):
             print("Nothing was copied.")
             return 1
     print("Copied. Paste it into your AI tool.")
+    return 0
+
+
+def _store_example(args: argparse.Namespace) -> int:
+    """`add-example` and `learn`: mask, check and store one text."""
+    with terminal.open_terminal() as user:
+        terms, words = _prepare_masking()
+        folder = config.load_config().profile_dir
+        profile.check_audience(profile.load_profile(folder), args.audience)
+        inputs = _default_inputs([args.file] if args.file else [])
+        parts = _read_parts([("example", path) for path in inputs])
+
+        check = review.Review(user, terms, args.command, parts, words, audience=args.audience)
+
+        def store(text: str) -> None:
+            examples.store(folder, args.audience, text, decision=args.decision)
+
+        if not check.run(store):
+            print("Nothing was stored.")
+            return 1
+    print("Stored. MyBot can use it for your next drafts.")
+    return 0
+
+
+def _compact(args: argparse.Namespace) -> int:
+    with terminal.open_terminal() as user:
+        folder = config.load_config().profile_dir
+        profile.load_profile(folder)
+        removed: set[Path] = set()
+        found = False
+        for older, newer in examples.near_duplicates(folder):
+            if older.path in removed or newer.path in removed:
+                continue
+            found = True
+            user.show(f"\nThese examples for {older.path.parent.name} are almost the same.")
+            user.show(f"\n--- Older ---\n{older.text}\n\n--- Newer ---\n{newer.text}\n")
+            answer = masking.fold(user.ask("Remove the older one? (yes / no / stop) "))
+            if answer == "yes":
+                older.path.unlink(missing_ok=True)
+                removed.add(older.path)
+            elif answer != "no":
+                break
+    print(f"Examples removed: {len(removed)}." if found else "There are no near-duplicates.")
+    return 0
+
+
+def _wipe(args: argparse.Namespace) -> int:
+    with terminal.open_terminal() as user:
+        plan = examples.plan_wipe()
+        if not plan.files and not plan.settings:
+            print("There is nothing to delete.")
+            for warning in plan.warnings:
+                print(f"  - {warning}")
+            return 0
+        user.show("This deletes your MyBot data:")
+        for folder in plan.profiles:
+            user.show(f"  - the profile in {display(folder)}")
+        user.show(f"  - {plan.examples} examples")
+        user.show("  - your mask words and settings")
+        user.show(
+            f"  - the names of {plan.mappings} masked messages. Drafts that still have "
+            "placeholders can never be restored, so delete them"
+        )
+        user.show(
+            f"\nIt keeps the consent and activity log in {display(config.log_dir())}, its key and "
+            "any anchor setting. The log holds no message text and no names. Other files in "
+            "your profile folder also stay.\n"
+            "MyBot cannot delete copies elsewhere, such as backups, or what your AI tool received."
+        )
+        for warning in plan.warnings:
+            user.show(f"\nWARNING: {warning}")
+        if masking.fold(user.ask('\nThis cannot be undone. Type "wipe" to delete: ')) != "wipe":
+            print("Nothing was deleted.")
+            return 1
+        try:
+            state = activity.read_log()
+            if state is not None and state.problems:
+                print("The log failed its check. It is kept, and this wipe starts a new one.")
+            note = activity.append(
+                "wipe",
+                {"examples": plan.examples, "mappings": plan.mappings},
+                replace_damaged=True,
+            )
+        except (MybotError, OSError) as exc:
+            reason = str(exc) if isinstance(exc, MybotError) else type(exc).__name__
+            raise MybotError(
+                f"Nothing was deleted, because the log could not be written: {reason}\n"
+                f"You can still delete {display(config.home_dir())} and your profile yourself, "
+                "but that also deletes the log."
+            ) from exc
+        left = examples.wipe(plan)
+    _show_notes([note])
+    if left:
+        print("Not everything is deleted. These are links, are in use, or are not from MyBot:")
+        for path in left:
+            print(f"  - {display(path)}")
+        print("Delete them yourself if you do not need them.")
+        return 1
+    print("Your MyBot data is deleted. To use MyBot again, run init and give new consent.")
     return 0
 
 
@@ -410,6 +522,14 @@ def _parser() -> argparse.ArgumentParser:
 
     _add_consent(commands)
     _add_masking(commands)
+    _add_examples(commands)
+    _add(
+        commands,
+        "wipe",
+        _wipe,
+        "Delete your profile, examples, mask words and settings after you type wipe. Keep the "
+        "log. User only.",
+    )
     _add_log(commands)
     return parser
 
@@ -468,6 +588,39 @@ def _add_masking(commands: Any) -> None:
         "clipboard. User only.",
     )
     restore.add_argument("file", nargs="?", metavar="FILE", help='a text file, or "-" for a pipe')
+
+
+def _add_examples(commands: Any) -> None:
+    where = "Without a file, it takes the clipboard. User only."
+    add = _add(
+        commands,
+        "add-example",
+        _store_example,
+        f"Mask one of your real replies, show it, and store it after you type yes. {where}",
+    )
+    learn = _add(
+        commands,
+        "learn",
+        _store_example,
+        f"Mask your edited final version, show it, and store it after you type yes. {where}",
+    )
+    for command, parser in (("add-example", add), ("learn", learn)):
+        parser.set_defaults(command=command, decision=False)
+        parser.add_argument("file", nargs="?", metavar="FILE", help='a text file, or "-"')
+        parser.add_argument(
+            "--audience", required=True, metavar="ID", help="the id of an audience in your profile"
+        )
+    add.add_argument(
+        "--decision",
+        action="store_true",
+        help="the text is a past decision with your reasoning, not a reply",
+    )
+    _add(
+        commands,
+        "compact",
+        _compact,
+        "Show examples that are almost the same, and ask before removing one. User only.",
+    )
 
 
 def _add_log(commands: Any) -> None:

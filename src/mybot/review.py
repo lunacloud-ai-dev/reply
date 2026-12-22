@@ -1,4 +1,7 @@
-"""The check before every send: mask, show the exact text, ask, log, and only then copy."""
+"""The check before every send: mask, show the exact text, ask, log, and only then deliver it.
+
+`mask` copies the text. An example is stored instead, and sent later with the user's drafts.
+"""
 
 from __future__ import annotations
 
@@ -11,13 +14,13 @@ from mybot import activity, config, masking, private_store
 from mybot.config import MybotError, display
 from mybot.terminal import Terminal
 
-QUESTION = (
+_RESPONSIBILITY = (
     "You are responsible for privacy compliance. MyBot's data reduction is only a helper and "
     "does not guarantee that all sensitive data is removed. Use any other tools or checks your "
-    "company provides to make sure the data is safe.\n"
-    "\n"
-    "Are you sure this data is safe to send? (yes / no / edit)"
+    "company provides to make sure the data is safe."
 )
+_ASK_SEND = "Are you sure this data is safe to send? (yes / no / edit)"
+_ASK_STORE = "Are you sure this data is safe to store and to send later? (yes / no / edit)"
 _SELF_REDACTED = (
     "MyBot has NOT masked anything, because you chose --self-redacted. "
     "Every name you left in the text will be sent."
@@ -38,7 +41,7 @@ class Part:
 
 @dataclass
 class Review:
-    """One run of the check. `run` returns the approved texts, or None if nothing may be sent."""
+    """One run of the check. `run` returns False if the user did not approve the text."""
 
     terminal: Terminal
     terms: dict[str, Any]
@@ -46,12 +49,15 @@ class Review:
     parts: list[Part]
     words: list[masking.Word]
     self_redacted: bool = False
+    # Set for an example. Its placeholders get no numbers, and its names are never saved.
+    audience: str | None = None
     # A language model can take this place later.
     detector: masking.NameDetector = masking.RuleNames()
 
     def run(self, deliver: Callable[[str], None]) -> bool:
         """Return True after a typed yes. `deliver` gets the text once the answer is logged."""
         known: dict[tuple[str, str], str] = {}
+        done = "copied" if self.audience is None else "stored"
         while True:
             try:
                 masked = self._mask(known)
@@ -59,8 +65,8 @@ class Review:
                 # The error may quote the text, so it is not shown and not chained.
                 reason = str(exc) if isinstance(exc, MybotError) else type(exc).__name__
                 self._log("error", None)
-                raise MybotError(f"Masking failed, so nothing was copied: {reason}") from None
-            text = joined(masked.texts)
+                raise MybotError(f"Masking failed, so nothing was {done}: {reason}") from None
+            text = self._final(joined(masked.texts))
             self._show(masked, text)
             answer = masking.fold(self.terminal.ask("> "))
             if answer == "edit":
@@ -78,19 +84,30 @@ class Review:
             return masking.Masked(
                 [masking.clean(text) for text in texts], counts=[{} for _ in texts]
             )
-        return masking.mask(texts, self.words, private_store.allocate, known, self.detector)
+        # The numbers of an example are never shown or stored, so none are used up.
+        allocate = private_store.allocate if self.audience is None else _count_from(len(known))
+        return masking.mask(texts, self.words, allocate, known, self.detector)
+
+    def _final(self, text: str) -> str:
+        """Return the masked text as it is copied or stored."""
+        return text if self.audience is None else masking.unnumbered(text)
 
     def _show(self, masked: masking.Masked, text: str) -> None:
         show = self.terminal.show
-        settings = config.load_config()
-        examples = sum(1 for _ in (settings.profile_dir / "examples").glob("*/*.md"))
+        folder = config.load_config().profile_dir
         tool = "{tool} ({provider}, {model})".format(**self.terms)
-        show(f"\nThis is the data you are about to send to {tool}:\n")
-        show(masking.highlight(text, self.terminal.mark) if not self.self_redacted else text)
-        show(
-            f"\nYour profile and {examples} examples are sent with it: "
-            f"{display(settings.profile_dir)}\n"
-        )
+        if self.audience is None:
+            examples = sum(1 for _ in (folder / "examples").glob("*/*.md"))
+            show(f"\nThis is the data you are about to send to {tool}:\n")
+            show(masking.highlight(text, self.terminal.mark) if not self.self_redacted else text)
+            show(f"\nYour profile and {examples} examples are sent with it: {display(folder)}\n")
+        else:
+            show("\nThis is the data you are about to store as an example:\n")
+            show(masking.unnumbered(joined(masked.texts), self.terminal.mark))
+            show(
+                f"\nIt is stored in {display(folder / 'examples' / self.audience)}. Nothing is "
+                f"sent now, but {tool} receives it later, when you draft for this audience.\n"
+            )
         if self.self_redacted:
             show(_SELF_REDACTED)
         else:
@@ -107,7 +124,7 @@ class Review:
             possible = masking.possible_names(masked.texts)
             if possible:
                 show(f"Could be names: {', '.join(possible)}")
-        show(f"\n{QUESTION}")
+        show(f"\n{_RESPONSIBILITY}\n\n{_ASK_SEND if self.audience is None else _ASK_STORE}")
 
     def _edit(self, masked: masking.Masked) -> None:
         """Change the raw texts or the word list. The whole check then runs again."""
@@ -134,20 +151,25 @@ class Review:
             show(f"Added to {display(private_store.words_path())}.")
         elif choice in ("r", "replace"):
             old = masking.clean(ask("Text to replace, as shown above: "))
-            if not old or not any(old in text for text in masked.texts):
+            if not old or not any(old in self._final(text) for text in masked.texts):
                 show("Nothing changed. The text above does not contain that.")
                 return
             new = masking.clean(ask("Replace it with (Enter to remove it): "))
+            if self.audience is None:
+                texts = [text.replace(old, new) for text in masked.texts]
+            else:
+                texts = [masking.replace_unnumbered(text, old, new) for text in masked.texts]
             # Back to the real names, so the result is masked again as a whole.
             self.parts = [
-                Part(part.source, masking.restore(text.replace(old, new), masked.names).text)
-                for part, text in zip(self.parts, masked.texts, strict=True)
+                Part(part.source, masking.restore(text, masked.names).text)
+                for part, text in zip(self.parts, texts, strict=True)
             ]
         else:
             show("Nothing changed.")
 
     def _approve(self, masked: masking.Masked, text: str, deliver: Callable[[str], None]) -> None:
-        mapping = private_store.save_mapping(masked.names) if masked.names else None
+        keep = bool(masked.names) and self.audience is None
+        mapping = private_store.save_mapping(masked.names) if keep else None
         try:
             self._log("yes", masked)
             deliver(text)
@@ -164,7 +186,7 @@ class Review:
             for index, part in enumerate(self.parts):
                 if part.source != source:
                     continue
-                characters += len(masked.texts[index] if masked else part.text)
+                characters += len(self._final(masked.texts[index]) if masked else part.text)
                 for label, count in (masked.counts[index] if masked else {}).items():
                     items[label] = items.get(label, 0) + count
             note = activity.append(
@@ -181,6 +203,11 @@ class Review:
             )
             if note:
                 print(f"Note: {note}", file=sys.stderr)
+
+
+def _count_from(used: int) -> masking.Allocate:
+    # One counter for all labels is enough, because the numbers only have to differ.
+    return lambda labels: range(used + 1, used + 1 + len(labels))
 
 
 def joined(texts: list[str]) -> str:

@@ -48,9 +48,9 @@ def current_terms() -> dict[str, Any]:
 
 
 def active_grant(state: activity.LogState | None) -> dict[str, Any] | None:
-    """Return the latest approval, or None if there is none or it was withdrawn."""
+    """Return the latest approval, or None if there is none. A wipe also ends it."""
     for record in reversed(state.records if state else []):
-        if record["kind"] in ("grant", "revoke"):
+        if record["kind"] in ("grant", "revoke", "wipe"):
             payload: dict[str, Any] = record["payload"]
             return payload if record["kind"] == "grant" else None
     return None
@@ -69,7 +69,7 @@ def check(tool: str) -> list[str]:
         state.require_intact()
     grant = active_grant(state)
     if state is None or grant is None:
-        raise MybotError(f"There is no consent yet, or it was withdrawn. {_GRANT}")
+        raise MybotError(f"There is no consent yet, or it was withdrawn or wiped. {_GRANT}")
     changed = [label for name, label in _MUST_MATCH.items() if grant[name] != terms[name]]
     if changed:
         raise MybotError(f"New consent is needed. Changed: {', '.join(changed)}. {_GRANT}")

@@ -128,6 +128,11 @@ def details(record: dict[str, Any]) -> str:
     data = record["payload"]
     if record["kind"] == "new_log":
         return f"log {data['log']} started, because log {data['replaces']} failed its check"
+    if record["kind"] == "wipe":
+        return (
+            f"deletion of all user data confirmed; examples: {data['examples']}, "
+            f"open name mappings: {data['mappings']}"
+        )
     ai_tool = f"{data['tool']} ({data['provider']}, {data['model']})"
     if record["kind"] in ("grant", "revoke"):
         what = "consent given" if record["kind"] == "grant" else "consent withdrawn"

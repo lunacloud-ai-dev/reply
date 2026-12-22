@@ -2,7 +2,7 @@
 
 MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-**Status:** Early development. The local commands for consent, the activity log, masking and restoring exist. MyBot cannot draft replies yet, so it is not ready to use.
+**Status:** Early development. The local commands for consent, the activity log, masking, restoring, storing examples and deleting your data exist. MyBot cannot draft replies yet, so it is not ready to use.
 
 > **Your responsibility**
 >
@@ -29,6 +29,9 @@ python -m mybot profile check
 python -m mybot consent grant
 python -m mybot mask --source email
 python -m mybot restore
+python -m mybot add-example --audience boss
+python -m mybot learn --audience boss
+python -m mybot compact
 python -m mybot log verify
 ```
 
@@ -39,6 +42,10 @@ python -m mybot log verify
 - `consent grant` shows the full warning and asks you to type `yes`. It works only in your own terminal. On Windows, use PowerShell or Windows Terminal instead of Git Bash.
 - A new AI tool, provider, model or data source needs new consent.
 - `mask` takes the text you copied, or a file, shows the masked text and copies it only after you type `yes`. `restore` puts the real names back in the draft you copied. On Linux, the clipboard needs `wl-clipboard`, `xclip` or `xsel`.
+- `add-example` takes one of your real replies, and `learn` your edited final version. Both take the text you copied, or a file, mask it, show it and store it only after you type `yes`. The audience, here `boss`, must be in `profile.json`. Until setup exists, add it there yourself: `"audiences": [{"id": "boss", "label": "My manager", "tone": "short, formal"}]`.
+- `add-example --decision` stores a past decision with your reasoning instead of a reply.
+- `compact` shows pairs of examples that are almost the same and asks before it removes the older one.
+- `python -m mybot wipe` deletes your config, profile, examples, mask words and name mappings after you type `wipe`. See [Deleting your data](#deleting-your-data).
 - `log verify` checks that no log entry was changed, removed or added. If the check fails, MyBot stops, keeps the damaged log and asks for new consent in a new one.
 - `log anchor set --file PATH` copies the latest log position to a file elsewhere after every entry, such as in a company shared folder.
 
@@ -81,7 +88,7 @@ MyBot has no language model for names yet. It finds the names on your list, and 
 5. Run `python -m mybot restore` to put the real names back.
 6. Check the draft, edit it and send it yourself. Optionally run `python -m mybot learn` with your final version.
 
-At step 3, `edit` will let you change the text or add mask words, then show the check again.
+At step 3, `edit` lets you change the text or add mask words, then show the check again.
 
 ### Example
 
@@ -130,7 +137,7 @@ Alex then fills the gap, checks the reply and sends it.
 
 ### Commands
 
-`init`, `profile check`, `mask`, `restore` and all `consent` and `log` commands exist. The others are planned.
+All commands exist except `export --tool m365`, which is planned.
 
 Every command is written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
@@ -142,7 +149,7 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 | `consent revoke` | Log a withdrawal | **User only** |
 | `mask` | Mask clipboard, file or stdin; copy the result after your `yes` | **User only** |
 | `restore` | Restore names in a draft; list the spots to check | **User only** |
-| `add-example --audience A` | Mask and store a real reply | **User only** |
+| `add-example --audience A [--decision]` | Mask and store a real reply, or a past decision with your reasoning | **User only** |
 | `learn --audience A` | Mask and store your edited final version | **User only** |
 | `profile check` | Compare the schema version and list missing fields | User or agent |
 | `compact` | Propose near-duplicates to remove, then ask | **User only** |
@@ -158,9 +165,22 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 - **Turkish suffixes:** `restore` lists names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
 - **Spelling:** a restored name is written as on your list, even if the message had it in capitals or without accents.
 - **The name mapping** stays in `~/.mybot/private/`. It is deleted after a successful restore, or when `mask` or `restore` runs after 7 days. Placeholder numbers are never used again, so a draft cannot get the names of another message.
+- **Examples** are stored masked, with placeholders without numbers such as `[PERSON]`, in your profile folder. No name mapping is kept for them. Your AI tool will receive them with later drafts, so a name you miss once is sent again each time. If you find one, delete that file.
 - **Log:** it stays in `~/.mybot/log/`, even if you move your profile. It holds your approvals and metadata about each check, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit. Without one, putting back an older copy of the whole `~/.mybot/` folder is not detected.
 - **No-Python mode:** if your company blocks Python, MyBot will continue only after you explicitly confirm. Nothing will be masked, real names will reach the AI tool, and there will be no verifiable consent log and no activity log.
 - **Your own data reduction:** `mask --self-redacted` skips detection if you have already reduced the data yourself. The consent check and the check before sending still run.
+
+### Deleting your data
+
+`python -m mybot wipe` deletes your data on this computer and keeps the consent and activity log, its key and any anchor setting. The log holds no message text or names.
+
+- It deletes only files that MyBot made. Your own files in the profile folder stay.
+- It does not follow links. It lists links, and other files it leaves in MyBot's folders, so you can delete them yourself.
+- It needs a new consent afterwards, if you set MyBot up again.
+- If the log is damaged, MyBot keeps it and records the wipe in a new one. If the log cannot be written at all, nothing is deleted.
+- If the config is broken, MyBot does not know where a moved profile is. It tells you, and you delete that folder yourself.
+- Placeholder numbers start again after a wipe. Delete old drafts that still have placeholders, because they could get wrong names later.
+- It cannot delete copies elsewhere, such as backups, or text your AI tool has received.
 
 ## Unconfirmed assumptions
 
@@ -179,12 +199,12 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap (planned)
 
-Milestones 1 to 3 are built. Milestone 4 is next.
+Milestones 1 to 4 are built; milestone 4 is waiting for review. Milestone 5 is next.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)
 3. Mask, check before sending, and restore (built)
-4. Examples, learn, compact and wipe
+4. Examples, learn, compact and wipe (built, waiting for review)
 5. Setup and draft skills in Claude Code
 6. Gemini CLI and GitHub Copilot wrappers
 7. No-Python mode
