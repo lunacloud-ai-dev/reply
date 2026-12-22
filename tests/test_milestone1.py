@@ -243,7 +243,7 @@ class BrokenConfigTest(HomeTest):
             (b'{"config_version": 1,', "not valid JSON"),
             (b"[]", "JSON object"),
             ('{"model": "ş"}'.encode("cp1254"), "UTF-8"),
-            (json.dumps(good | {"config_version": 2}).encode(), "Update mybot"),
+            (json.dumps(good | {"config_version": 2}).encode(), "Update MyBot"),
             (json.dumps(good | {"config_version": True}).encode(), "config_version"),
             (json.dumps({"config_version": 1}).encode(), '"model" is missing'),
             (json.dumps(good | {"tool": "other"}).encode(), "must be one of"),
@@ -282,7 +282,7 @@ class ProfileCheckTest(HomeTest):
         self.assertNotIn("Işıl", out)
 
     def test_schema_versions(self) -> None:
-        for version, message in ((2, "Update mybot"), (None, "schema_version"), ("1", "whole")):
+        for version, message in ((2, "Update MyBot"), (None, "schema_version"), ("1", "whole")):
             with self.subTest(version=version):
                 self.write_profile(COMPLETE | {"schema_version": version})
                 code, out = self.run_cli("profile", "check")

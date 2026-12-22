@@ -43,11 +43,11 @@ class Config:
 
 
 def home_dir() -> Path:
-    """Return ~/.mybot. The location is fixed, so mybot always knows where to look."""
+    """Return ~/.mybot. The location is fixed, so MyBot always knows where to look."""
     try:
         return Path.home() / ".mybot"
     except RuntimeError as exc:
-        raise MybotError("mybot cannot find your home folder.") from exc
+        raise MybotError("MyBot cannot find your home folder.") from exc
 
 
 def config_path() -> Path:
@@ -92,12 +92,12 @@ def read_json_object(path: Path) -> dict[str, Any]:
     except json.JSONDecodeError as exc:
         raise MybotError(
             f"{shown} is not valid JSON (line {exc.lineno}, column {exc.colno}). "
-            "Correct the file and try again. mybot has not changed it."
+            "Correct the file and try again. MyBot has not changed it."
         ) from exc
     except UnicodeDecodeError as exc:
         raise MybotError(
             f"{shown} is not saved as UTF-8. Save it as UTF-8 and try again. "
-            "mybot has not changed it."
+            "MyBot has not changed it."
         ) from exc
     if not isinstance(data, dict):
         raise MybotError(f"{shown} must hold a JSON object, written between {{ and }}.")
@@ -161,7 +161,7 @@ def load_config() -> Config:
         data = read_json_object(path)
     except FileNotFoundError as exc:
         raise MybotError(
-            f"mybot is not set up yet: {display(path)} does not exist. Run:\n  {INIT_EXAMPLE}"
+            f"MyBot is not set up yet: {display(path)} does not exist. Run:\n  {INIT_EXAMPLE}"
         ) from exc
 
     shown = display(path)
@@ -169,7 +169,7 @@ def load_config() -> Config:
     if not is_version(version):
         raise MybotError(f'{shown}: "config_version" is missing or is not a whole number.')
     if version > CONFIG_VERSION:
-        raise MybotError(f"{shown} was written by a newer version of mybot. Update mybot.")
+        raise MybotError(f"{shown} was written by a newer version of MyBot. Update MyBot.")
 
     values: dict[str, str] = {}
     problems: list[str] = []

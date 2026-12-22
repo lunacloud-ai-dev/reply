@@ -1,12 +1,12 @@
-# mybot
+# MyBot
 
-mybot drafts email and Teams replies in your own style, using your examples and sources. You review and send every message.
+MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-**Status:** Early development. Only the first part exists: the config, the folders and the profile format. mybot cannot mask text or draft replies yet, so it is not ready to use.
+**Status:** Early development. Only the first part exists: the config, the folders and the profile format. MyBot cannot mask text or draft replies yet, so it is not ready to use.
 
 > **Your responsibility**
 >
-> mybot's data reduction is only a helper. It can miss names and does not guarantee privacy. You are fully responsible for how you use mybot, including complying with your company's policies and checking every draft before you send it. mybot does not check or guarantee compliance.
+> MyBot's data reduction is only a helper. It can miss names and does not guarantee privacy. You are fully responsible for how you use MyBot, including complying with your company's policies and checking every draft before you send it. MyBot does not check or guarantee compliance.
 
 ## What it will do (planned)
 
@@ -16,7 +16,7 @@ mybot drafts email and Teams replies in your own style, using your examples and 
 - Mark missing facts as `[CONFIRM: ...]` instead of inventing them.
 - Summarize topics you set as red lines, without drafting a position.
 
-mybot will never send messages. Version 1 will have no Outlook or Teams connector; you will copy and paste.
+MyBot will never send messages. Version 1 will have no Outlook or Teams connector; you will copy and paste.
 
 ## How to install
 
@@ -29,7 +29,7 @@ python -m mybot profile check
 ```
 
 - `init` creates `~/.mybot/`. Running it again changes only the settings you name and never overwrites a profile.
-- `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`. mybot does not work inside any of them yet.
+- `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`. MyBot does not work inside any of them yet.
 - If you move your profile folder, run `python -m mybot init --profile NEW_FOLDER`.
 - `profile check` lists what is missing. A new profile is always incomplete, because the setup questions come in milestone 5.
 
@@ -124,11 +124,11 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 
 ## Privacy and limits (planned)
 
-- **What your AI tool receives:** mybot itself will make no network calls at run time (assumption A5), but your AI tool will receive the masked text, your profile and your examples.
+- **What your AI tool receives:** MyBot itself will make no network calls at run time (assumption A5), but your AI tool will receive the masked text, your profile and your examples.
 - **Names can be missed:** the built-in rules will not find personal names. Turkish personal names are not reliably detected, so your own mask-word list matters most.
-- **Turkish suffixes:** mybot will list restored names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
-- **Log:** it will stay in `~/.mybot/log/`, even if you move your profile. mybot will log metadata, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit.
-- **No-Python mode:** if your company blocks Python, mybot will continue only after you explicitly confirm. Nothing will be masked, real names will reach the AI tool, and there will be no verifiable consent log and no activity log.
+- **Turkish suffixes:** MyBot will list restored names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
+- **Log:** it will stay in `~/.mybot/log/`, even if you move your profile. MyBot will log metadata, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit.
+- **No-Python mode:** if your company blocks Python, MyBot will continue only after you explicitly confirm. Nothing will be masked, real names will reach the AI tool, and there will be no verifiable consent log and no activity log.
 - **Your own data reduction:** `mask --self-redacted` will skip detection if you have already reduced the data yourself. The consent check and the check before sending will still run.
 
 ## Unconfirmed assumptions
@@ -141,7 +141,7 @@ The plan builds on these, but they are not yet confirmed and may change.
 | A2 | Version 1 targets Claude Code, Gemini CLI and GitHub Copilot in VS Code |
 | A3 | Default red lines are HR and performance, pricing and contracts, delivery date commitments, and conflicts |
 | A4 | First languages are English and Turkish |
-| A5 | mybot makes no network calls of its own while running: no server, no telemetry, no update check. Downloading a language model during installation is the only exception |
+| A5 | MyBot makes no network calls of its own while running: no server, no telemetry, no update check. Downloading a language model during installation is the only exception |
 | A6 | Python 3.10 or later, on Windows, macOS and Linux |
 | A7 | The paste guard, a hook that blocks prompts containing your mask words or detected sensitive data, is included and off by default |
 | A8 | The log is never pruned automatically |
