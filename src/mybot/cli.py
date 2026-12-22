@@ -107,11 +107,14 @@ def _confirmed(question: str) -> bool:
 
 
 def _require_terminal() -> None:
-    """Refuse piped input and output, so an AI tool cannot answer for the user by accident."""
-    if not (sys.stdin and sys.stdin.isatty() and sys.stdout and sys.stdout.isatty()):
+    """Refuse AI tools, piped input and piped output, so only the user can answer."""
+    if terminal.run_by_agent() or not (
+        sys.stdin and sys.stdin.isatty() and sys.stdout and sys.stdout.isatty()
+    ):
         raise MybotError(
             "Only you can answer this, so run it in your own terminal and not through an AI "
-            "tool. On Windows, use PowerShell or Windows Terminal instead of Git Bash."
+            "tool, also not in a terminal that an AI tool opened. On Windows, use PowerShell or "
+            "Windows Terminal instead of Git Bash."
         )
 
 

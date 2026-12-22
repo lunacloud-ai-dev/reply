@@ -85,7 +85,8 @@ Run `python -m mybot profile check`. If `python` is not found, try `python3`, th
 - **"There is no MyBot profile in ...":** ask where the user moved the profile folder, then run `python -m mybot init --profile "FOLDER"` and check again. If it is lost, stop and show the message.
 - **A newer schema version, or a broken file:** show the message and stop.
 - **An older schema version:** say that this is a breaking update, then ask only for the missing parts.
-- **Otherwise:** the first output line gives the profile folder. Run `python -m mybot consent check --tool claude-code`, read `profile.json`, and list the `examples` folder and `rules.md`. Say in one or two lines what is done, then continue at the first step that is not. Do not ask again for what is already saved. If everything is done, ask what the user wants to change.
+- **Claude Code refuses to read the profile folder:** Ask the user to type `/add-dir FOLDER`, then try again. Name the profile folder itself, never `~/.mybot`, which also holds the private folder. Do not read the files with a shell command instead.
+- **Otherwise:** the first output line gives the profile folder. Run `python -m mybot consent check --tool claude-code`, read `profile.json`, and list the `examples` folder and `rules.md`. Say in one or two lines what is done, then continue at the first step that is not. Do not ask again for what is already saved. If MyBot was set up for another AI tool, provider or model, go to step 3: the profile, the examples and the rules stay, but consent is needed again. If everything is done, ask what the user wants to change.
 
 Installation steps, for the user's own terminal:
 
@@ -99,11 +100,11 @@ Never suggest `pip install mybot`, because that name belongs to an unrelated pac
 
 Ask, one at a time:
 
-1. Which AI tool does your company policy allow for work messages? If it is not Claude Code, stop. Say that MyBot must be set up in the allowed tool, and that only Claude Code is supported so far. If the user does not know, stop and ask them to find out first.
+1. Which AI tool does your company policy allow for work messages? If it is not Claude Code, stop. Say that MyBot must be set up in the allowed tool, and that MyBot supports Claude Code, Gemini CLI and GitHub Copilot in VS Code so far. If the user does not know, stop and ask them to find out first.
 2. Which provider and model does Claude Code use? Suggest what you know about this session, and let the user confirm it.
-3. Where should MyBot keep the profile folder? Offer the default, `~/.mybot/profile`. In another folder, Claude Code may ask for permission when it reads the profile. A synced folder also copies the profile to that service.
+3. Where should MyBot keep the profile folder? Offer the default, `~/.mybot/profile`. Skip this question if a profile exists already. Claude Code may need permission to read the folder. A synced folder also copies the profile to that service.
 
-Then run this, without `--profile` for the default folder. If a value has characters other than letters, digits, spaces and `. - _ / \ : ~`, ask the user to run the command instead.
+Then run this, without `--profile` for the default folder or an existing profile. If a value has characters other than letters, digits, spaces and `. - _ / \ : ~`, ask the user to run the command instead.
 
 ```text
 python -m mybot init --tool claude-code --provider "PROVIDER" --model "MODEL" --profile "FOLDER"

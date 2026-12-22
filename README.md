@@ -2,7 +2,7 @@
 
 MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-**Status:** Early development. MyBot now has a setup skill and a draft skill for Claude Code. They are new: no draft from a real AI model has been tested yet, so MyBot is not ready for real work.
+**Status:** Early development. MyBot now has a setup skill and a draft skill for Claude Code, Gemini CLI and GitHub Copilot in VS Code. They are new: no draft from a real AI model has been tested yet, so MyBot is not ready for real work.
 
 > **Your responsibility**
 >
@@ -20,7 +20,7 @@ MyBot never sends messages. Version 1 has no Outlook or Teams connector; you cop
 
 ## How to install
 
-There is no release yet. To try MyBot with Claude Code, you need Python 3.10 or later and a copy of this repository. Run these in your own terminal, in the folder of that copy.
+There is no release yet. To try MyBot, you need Python 3.10 or later and a copy of this repository. Run these in your own terminal, in the folder of that copy.
 
 1. Install the Python package:
 
@@ -29,9 +29,11 @@ There is no release yet. To try MyBot with Claude Code, you need Python 3.10 or 
    python -m mybot --version
    ```
 
-   If your system has no `python` command, use `python3`, or `py` on Windows. If you install into a virtual environment, activate it in every terminal you use for MyBot, also the one where you start Claude Code.
+   If your system has no `python` command, use `python3`, or `py` on Windows. If you install into a virtual environment, activate it in every terminal you use for MyBot, also the one where you start your AI tool.
 
-2. Install the plugin:
+2. Install the part for your AI tool.
+
+   **Claude Code:**
 
    ```sh
    claude plugin marketplace add ./
@@ -40,25 +42,84 @@ There is no release yet. To try MyBot with Claude Code, you need Python 3.10 or 
 
    Claude Code reads the plugin from this folder, so keep it.
 
-3. Start `claude` in any folder and type `/mybot:mybot-setup`. It asks one question at a time, and you can stop and continue later. Do not type real names in it: your answers go to the AI tool. It asks you to run `consent grant` and `add-example` in a separate terminal.
+   **Gemini CLI:**
+
+   ```sh
+   cd wrappers/gemini
+   gemini extensions install .
+   ```
+
+   Gemini CLI asks whether you trust this folder, and then shows what the extension adds: two skills and one policy file. Read it, then answer. Gemini CLI keeps its own copy, so after an update of MyBot run `gemini extensions update mybot`. Since June 2026, Google offers Gemini CLI for Gemini Code Assist Standard or Enterprise licenses and paid API keys, [not for free or Google AI plans](https://github.com/google-gemini/gemini-cli#readme). MyBot does not support its successor for those plans, Antigravity CLI.
+
+   **GitHub Copilot in VS Code:** copy the two skill folders to your personal skills folder. On macOS and Linux:
+
+   ```sh
+   mkdir -p ~/.copilot/skills
+   cp -R wrappers/copilot/skills/mybot-* ~/.copilot/skills/
+   ```
+
+   In PowerShell on Windows:
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$HOME\.copilot\skills"
+   Copy-Item -Recurse -Force wrappers\copilot\skills\mybot-* "$HOME\.copilot\skills"
+   ```
+
+   Repeat this after an update of MyBot. To uninstall, delete these two folders.
+
+3. Start your AI tool in a project folder, not in your home folder, because your home folder also holds MyBot's private folder. In Claude Code, type `/mybot:mybot-setup`. In Gemini CLI, and in a new chat with the **Copilot** harness in VS Code, type `/mybot-setup`. It asks one question at a time, and you can stop and continue later. Do not type real names in it: your answers go to the AI tool. It asks you to run `consent grant` and `add-example` in a separate terminal.
 
 4. Follow [How to use](#how-to-use).
 
 > **Warning:** Do not run `pip install mybot`. That name on PyPI belongs to a different, unrelated package. This package is named `lunacloud-mybot` and is not on PyPI.
 
-Only Claude Code is supported so far. Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are planned.
+Microsoft 365 Copilot is planned.
 
 ### Permissions in Claude Code
 
 - **Allowed without asking:** the skills may run `consent check` and `profile check`, and read `~/.mybot/profile/`. Claude Code asks you about everything else, such as saving an answer in your profile, depending on your permission mode. This lasts until your next message, so setup can ask again later.
 - **A moved profile:** by default, Claude Code asks before it reads a folder outside your project. For a profile in another folder, type `/add-dir FOLDER` in the session, or add the folder to `permissions.additionalDirectories` in `~/.claude/settings.json`.
 - **Never run by the AI tool:** the skills tell Claude not to run the **user only** commands below and not to read `~/.mybot/private/`. As a second layer, they carry rules that make Claude Code refuse the usual forms of these, but only while a skill is active. For all sessions, copy the `deny` rules from [settings-example.json](wrappers/claude/settings-example.json) into `~/.claude/settings.json`.
-- **What the rules do not do:** they match the text of a command, so another way of writing it, or a script that opens the files itself, can get past them. They are not a security boundary. The commands that show names, such as `mask` and `restore`, also refuse to run when a tool captures their output.
+- **What the rules do not do:** they match the text of a command, so another way of writing it, or a script that opens the files itself, can get past them. They are not a security boundary. The **user only** commands that show names or need your answer, such as `mask` and `consent grant`, also refuse to run when a tool captures their output, or when Claude Code, Gemini CLI or Copilot has marked the terminal as its own. A program that hides both gets past this.
+
+### Permissions in Gemini CLI
+
+This describes version 0.74.1 (December 2026), from its documentation and code. No signed-in session was tested.
+
+| Gemini CLI asks | What to choose |
+|---|---|
+| To trust the folder you start it in | Trust it only if you know what is in it |
+| To activate `mybot-setup` or `mybot-draft` | Allow it, if you asked for it |
+| To run `python -m mybot profile check`, `consent check` or `init` | Read the command, then choose **Allow once** each time. **Allow for this session** covers every command that starts with `python`, also `python -m mybot mask`, and goes before the extension's rules |
+| To write `profile.json` or `rules.md` | Read the change, then choose **Allow once** |
+
+- **Reading your profile:** Gemini CLI does not ask. It refuses files outside the folder you started it in. Type `/directory add ~/.mybot/profile` in each session, and confirm that you trust that folder. You can also start with `gemini --include-directories ~/.mybot/profile`, or add the folder to `context.includeDirectories` in `~/.gemini/settings.json`. Add only the profile folder, never `~/.mybot`.
+- **Never run by the AI tool:** the extension has [rules](wrappers/gemini/policies/mybot.toml) that make Gemini CLI refuse the usual forms of the **user only** commands and of access to `~/.mybot/private/`, in every session and mode. An extension cannot approve anything, so the prompts above stay.
+- **To put these rules above your saved approvals,** copy `wrappers/gemini/policies/mybot.toml` to `~/.gemini/policies/`.
+- **What the rules do not do:** they match text, so another way of writing a command, or a script that opens the files itself, can get past them. They do not stop you from typing a command with `!`. They are not a security boundary.
+
+### Permissions in GitHub Copilot in VS Code
+
+This describes the **Copilot** harness in the VS Code documentation of December 15, 2026. It was not tested in VS Code, and it changes often. Keep the permission level on **Manual permissions**, the default.
+
+| VS Code asks | What to choose |
+|---|---|
+| To run `python -m mybot profile check`, `consent check` or `init` | Read the command, then choose **Allow Once**. Do not save an approval for a prefix such as `python`, because it also covers `python -m mybot mask` |
+| To read files in your profile folder, which is outside your project | Allow the file, or the folder `~/.mybot/profile` for this session. If VS Code offers a larger folder, such as your home folder, allow only the file |
+| To edit `profile.json` or `rules.md` | Read the change, then choose **Allow Once** |
+
+- **Reading your profile:** expect a question, because Copilot has access to the open project only. VS Code also has the setting `github.copilot.chat.additionalReadAccessPaths` for extra folders. The documentation does not say whether it works in the Copilot harness. If you use it, add only the profile folder.
+- **Never run by the AI tool:** VS Code has no rules that you can set to block a command, only rules that make it ask. To get a question before each **user only** command and each command that names `~/.mybot/private/`, copy the content of [settings-example.json](wrappers/copilot/settings-example.json) into your *User* settings. If the question appears, choose **Skip**. Only an organization can set rules that block, with `permissions.deny` in its managed settings.
+- **What the rules do not do:** they match the text of a command. Copilot can run a command that it sees as read-only without checking them, and they do not cover its tools that read files. **Allow all** skips the questions. They are not a security boundary.
+
+### Changing your AI tool
+
+The same profile, examples and rules work in all three tools. Install the part for the new tool and type its setup command there. It runs `init --tool ...`, and asks you for a new `consent grant`. After that, the old tool stops at its consent check.
 
 ### About the commands
 
 - `init` creates `~/.mybot/`. Running it again changes only the settings you name and never overwrites a profile.
-- `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`. MyBot works inside `claude-code` only, so far.
+- `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`. There is no wrapper for `m365` yet.
 - If you move your profile folder, run `python -m mybot init --profile NEW_FOLDER`.
 - `profile check` lists what is missing. A new profile is incomplete until setup has asked its questions.
 - `consent grant` shows the full warning and asks you to type `yes`. It works only in your own terminal. On Windows, use PowerShell or Windows Terminal instead of Git Bash.
@@ -93,10 +154,10 @@ MyBot has no language model for names yet. It finds the names on your list, and 
 
 ## How to use
 
-1. Set up once with `/mybot:mybot-setup`: profile, audiences, tone, red lines, consent and examples.
+1. Set up once with `/mybot:mybot-setup`, or `/mybot-setup` in Gemini CLI and VS Code: profile, audiences, tone, red lines, consent and examples.
 2. Copy the message and run `python -m mybot mask` in your own terminal. Names become placeholders such as `PERSON_1`.
 3. Read the exact text about to be sent and type `yes`. Anything else copies nothing.
-4. In Claude Code, type `/mybot:mybot-draft` and paste the masked text. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
+4. In Claude Code, type `/mybot:mybot-draft`. In Gemini CLI or VS Code, type `/mybot-draft`. Then paste the masked text. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
 5. Run `python -m mybot restore` to put the real names back.
 6. Check the draft, edit it and send it yourself. Optionally run `python -m mybot learn` with your final version.
 
@@ -211,14 +272,14 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap
 
-Milestones 1 to 5 are built; milestones 4 and 5 are waiting for review. Milestone 6 is next.
+Milestones 1 to 6 are built; milestones 4 to 6 are waiting for review. Milestone 7 is next.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)
 3. Mask, check before sending, and restore (built)
 4. Examples, learn, compact and wipe (built, waiting for review)
 5. Setup and draft skills in Claude Code (built, waiting for review; drafts not tested with a real model)
-6. Gemini CLI and GitHub Copilot wrappers
+6. Gemini CLI and GitHub Copilot wrappers (built, waiting for review; not tested in a signed-in tool)
 7. No-Python mode
 8. Paste guard
 9. Microsoft 365 Copilot version
