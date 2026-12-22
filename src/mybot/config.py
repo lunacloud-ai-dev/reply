@@ -16,6 +16,8 @@ DEFAULT_PROFILE = "~/.mybot/profile"
 
 # Assumption A2 in the specification. Add a tool here when it gets a wrapper.
 TOOLS = ("claude-code", "gemini-cli", "copilot-vscode", "m365")
+# For the user, where the id alone does not say which tool it is.
+_TOOL_NAMES = {"m365": "Microsoft 365 Copilot"}
 
 INIT_EXAMPLE = 'python -m mybot init --tool TOOL --provider "PROVIDER" --model "MODEL"'
 
@@ -40,6 +42,10 @@ class Config:
     @property
     def profile_dir(self) -> Path:
         return resolve_profile_path(self.profile_path)
+
+
+def tool_name(tool: str) -> str:
+    return _TOOL_NAMES.get(tool, tool)
 
 
 def home_dir() -> Path:

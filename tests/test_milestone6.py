@@ -47,8 +47,9 @@ def built(folder: str, skill: str) -> str:
 
 class EveryWrapperTest(unittest.TestCase):
     def test_every_tool_has_a_wrapper(self) -> None:
-        self.assertEqual(set(wrappers.WRAPPERS), set(NAMES))
-        self.assertEqual({tool for tool, _ in NAMES.values()}, set(config.TOOLS) - {"m365"})
+        # Microsoft 365 Copilot has instructions instead of skills (tests/test_milestone9.py).
+        self.assertEqual(set(wrappers.WRAPPERS), {*NAMES, "m365"})
+        self.assertEqual({*(tool for tool, _ in NAMES.values()), "m365"}, set(config.TOOLS))
 
     def test_the_whole_skill_with_the_right_tool(self) -> None:
         for folder, (tool, name) in NAMES.items():
@@ -80,7 +81,7 @@ class EveryWrapperTest(unittest.TestCase):
                     self.assertIn("never `~/.mybot`, which also holds the private folder", text)
 
     def test_setup_names_every_supported_tool(self) -> None:
-        for _, name in NAMES.values():
+        for name in (*(name for _, name in NAMES.values()), "Microsoft 365 Copilot"):
             self.assertIn(name, SETUP)
         self.assertNotIn("is supported so far", SETUP)
 

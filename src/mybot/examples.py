@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from mybot import config, masking, private_store, profile
+from mybot import config, export, masking, private_store, profile
 from mybot.config import MybotError, display
 from mybot.vendor.promptsuite.config import atomic_write_text
 
@@ -158,6 +158,7 @@ def plan_wipe() -> WipePlan:
         plan.files += _files(folder, rf"rules\.md|{_TEMP}")
         # Last, because a repeated wipe recognizes the folder by it.
         plan.files += _files(folder, r"profile\.json")
+    plan.files += _files(export.folder(), rf"{re.escape(export.FILE_NAME)}|{_TEMP}")
     plan.mappings = len(_files(private_store.mappings_dir(), _MAPPING))
     plan.files += _files(private_store.mappings_dir(), f"{_MAPPING}|{_TEMP}")
     plan.files += _files(
@@ -174,7 +175,7 @@ def wipe(plan: WipePlan) -> list[Path]:
         if not failed:  # The config says where the profile is, so a second try needs it.
             for path in plan.settings:
                 _delete(path)
-        folders = [private_store.mappings_dir()]
+        folders = [private_store.mappings_dir(), export.folder()]
         for folder in plan.profiles:
             folders += [*_audience_folders(folder), folder / "examples"]
             if config.home_dir().resolve() in folder.parents:  # Elsewhere, the user made it.

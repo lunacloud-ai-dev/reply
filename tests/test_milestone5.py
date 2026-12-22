@@ -102,7 +102,7 @@ class WrapperTest(unittest.TestCase):
             for name, parser in commands(cli._parser())
             if "User only" in (parser.description or "")
         }
-        self.assertEqual(marked, set(wrappers.USER_ONLY) - {"export"})
+        self.assertEqual(marked, set(wrappers.USER_ONLY))
         for text in (SETUP, DRAFT):
             never = next(line for line in text.splitlines() if line.startswith("- Never run"))
             for command in wrappers.USER_ONLY:

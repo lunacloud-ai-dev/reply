@@ -2,7 +2,7 @@
 
 MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-**Status:** Early development. MyBot now has a setup skill and a draft skill for Claude Code, Gemini CLI and GitHub Copilot in VS Code. They are new: no draft from a real AI model has been tested yet, so MyBot is not ready for real work.
+**Status:** Early development. MyBot now has a setup skill and a draft skill for Claude Code, Gemini CLI and GitHub Copilot in VS Code, and instructions for an agent in Microsoft 365 Copilot. They are new: no draft from a real AI model has been tested yet, so MyBot is not ready for real work.
 
 > **Your responsibility**
 >
@@ -73,7 +73,36 @@ There is no release yet. To try MyBot, you need Python 3.10 or later and a copy 
 
 > **Warning:** Do not run `pip install mybot`. That name on PyPI belongs to a different, unrelated package. This package is named `lunacloud-mybot` and is not on PyPI.
 
-Microsoft 365 Copilot is planned.
+### Microsoft 365 Copilot
+
+Copilot cannot run commands or read your local files. You set up MyBot in the terminal, upload one file with your masked profile, and make an agent with MyBot's instructions. This describes Microsoft's documentation of December 2026. It was not tested in a real Microsoft 365 account, and no draft of the agent was tested.
+
+**What you need**
+
+- Python and the MyBot package (step 1 above).
+- A Microsoft 365 Copilot license, or pay-as-you-go billing in your company. [Without either, an agent cannot use uploaded files](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/prerequisites#agent-capabilities-and-licensing-models). Microsoft does not support uploaded files in its Government Community Cloud (GCC).
+- No admin rights. A new agent is private to you. An admin can [block access to agents](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents#governance-and-admin-controls) for everyone or for some people. If you see no **New agent**, ask your admin.
+
+**Set it up**
+
+1. In your own terminal, run `python -m mybot init --interactive`. It asks one question at a time and saves your profile. If you stop, run it again to continue. It never changes an answer that you saved.
+2. Follow the steps it prints: fill in your [mask words](#your-mask-words), run `consent grant`, and add examples with `add-example`. If you want, write your own rules in a file named `rules.md` in your profile folder. Without rules, the agent uses your examples only. You can also ask the agent later to suggest rules from them.
+3. Run `python -m mybot export --tool m365`. It masks everything again, shows the exact text and writes `~/.mybot/export/mybot-profile.txt` after you type `yes`.
+4. In Microsoft 365 Copilot, select **New agent**, then **Skip to configure**. Give it a name, such as MyBot.
+5. Copy all of [wrappers/m365/instructions.md](wrappers/m365/instructions.md) into **Instructions**.
+6. Under **Knowledge**, upload `mybot-profile.txt`, and nothing else. In the file window on macOS, press Command+Shift+G and type `~/.mybot/export`, because the folder is hidden. Do not add emails, chats or websites. Turn off **Search all websites** and **Reference people in organization**.
+7. Select **Create**. **Do not share the agent:** everyone who can use it can get answers from your profile and examples.
+
+To draft, run `mask`, paste the masked text into the agent, and run `restore` on the draft, as in [How to use](#how-to-use).
+
+**When your profile changes,** export again, remove the old file from the agent with the **X** beside it, upload the new one and select **Update**. `mask`, `add-example`, `learn`, `compact` and `profile check` remind you if a file in your profile is newer than your last export. MyBot compares only the times of the files, so it cannot know whether you uploaded the export.
+
+**What to know**
+
+- `mask` checks your consent. The agent cannot, and it cannot stop you from pasting an original message.
+- The [paste guard](#paste-guard-optional) does not work here.
+- `wipe` deletes the export on your computer. Delete the agent in Copilot yourself.
+- If your company blocks Python, see [below](#if-your-company-blocks-python).
 
 ### Permissions in Claude Code
 
@@ -123,6 +152,7 @@ It is a helper with the same limits as masking: a name that is not on your list 
 | Claude Code 2.1.295 or later | Yes |
 | Gemini CLI | Yes. Checked with version 0.74.1 on Linux |
 | GitHub Copilot in VS Code | **No.** Copilot [ignores the answer of a prompt hook](https://docs.github.com/en/copilot/reference/hooks-reference), so it cannot block |
+| Microsoft 365 Copilot | **No.** It runs nothing on your computer |
 
 **Turn it on** after setup, in the folder of your copy of MyBot.
 
@@ -180,14 +210,17 @@ Use this only if you cannot install Python because of a company rule. It is neve
 - Only the AI model follows these rules. No program enforces them, and they were not tested with a real model yet.
 - The rules are in a second file beside each skill, `no-python.md`. Your AI tool may ask before it reads that file.
 
+**In Microsoft 365 Copilot,** make an agent as in [steps 4 to 7](#microsoft-365-copilot), but copy [instructions-no-python.md](wrappers/m365/instructions-no-python.md) into **Instructions** and upload nothing yet. The agent shows the warning, asks the setup questions, and gives you your profile as text. Save it as `mybot-profile-unmasked.txt` and upload it to the agent. If Python becomes available later, delete this agent and start with the normal steps.
+
 ### Changing your AI tool
 
-The same profile, examples and rules work in all three tools. Install the part for the new tool and type its setup command there. It runs `init --tool ...`, and asks you for a new `consent grant`. After that, the old tool stops at its consent check.
+The same profile, examples and rules work in all tools. Install the part for the new tool and type its setup command there. For Microsoft 365 Copilot, follow [its steps](#microsoft-365-copilot) instead, with `init --interactive --tool m365 --provider Microsoft --model "Microsoft 365 Copilot"`. It runs `init --tool ...`, and asks you for a new `consent grant`. After that, the old tool stops at its consent check.
 
 ### About the commands
 
 - `init` creates `~/.mybot/`. Running it again changes only the settings you name and never overwrites a profile.
-- `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`. There is no wrapper for `m365` yet.
+- `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`, which is Microsoft 365 Copilot.
+- `init --interactive` asks the setup questions in your own terminal. It is for Microsoft 365 Copilot, but works for every tool. It does not save an answer that has one of your mask words, an email address or a phone number.
 - If you move your profile folder, run `python -m mybot init --profile NEW_FOLDER`.
 - `profile check` lists what is missing, and reports examples that were saved without Python and never masked. A new profile is incomplete until setup has asked its questions.
 - `consent grant` shows the full warning and asks you to type `yes`. It works only in your own terminal. On Windows, use PowerShell or Windows Terminal instead of Git Bash.
@@ -222,10 +255,10 @@ MyBot has no language model for names yet. It finds the names on your list, and 
 
 ## How to use
 
-1. Set up once with `/mybot:mybot-setup`, or `/mybot-setup` in Gemini CLI and VS Code: profile, audiences, tone, red lines, consent and examples.
+1. Set up once with `/mybot:mybot-setup`, `/mybot-setup` in Gemini CLI and VS Code, or [in the terminal](#microsoft-365-copilot) for Microsoft 365 Copilot: profile, audiences, tone, red lines, consent and examples.
 2. Copy the message and run `python -m mybot mask` in your own terminal. Names become placeholders such as `PERSON_1`.
 3. Read the exact text about to be sent and type `yes`. Anything else copies nothing.
-4. In Claude Code, type `/mybot:mybot-draft`. In Gemini CLI or VS Code, type `/mybot-draft`. Then paste the masked text. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
+4. In Claude Code, type `/mybot:mybot-draft`. In Gemini CLI or VS Code, type `/mybot-draft`. In Microsoft 365 Copilot, open your agent. Then paste the masked text. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
 5. Run `python -m mybot restore` to put the real names back.
 6. Check the draft, edit it and send it yourself. Optionally run `python -m mybot learn` with your final version.
 
@@ -278,13 +311,12 @@ Alex then fills the gap, checks the reply and sends it.
 
 ### Commands
 
-All commands exist except `export --tool m365`, which is planned.
-
 Every command is written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
 | Command | Purpose | Who runs it |
 |---|---|---|
 | `init` | Create the config and folders, or change a setting | User or agent |
+| `init --interactive` | Answer the setup questions in the terminal | **User only** |
 | `consent grant` | Show the warning, require typed confirmation, log it | **User only** |
 | `consent check --tool T` | Check that consent is valid, or print the reason it is not | User or agent |
 | `consent revoke` | Log a withdrawal | **User only** |
@@ -296,7 +328,7 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 | `compact` | Propose near-duplicates to remove, then ask | **User only** |
 | `log show`, `stats`, `verify`, `report` | List, count, verify and summarize log entries | User or agent |
 | `log anchor`, `export`, `reindex` | Copy the latest log position elsewhere, export the log, rebuild its index | **User only** |
-| `export --tool m365` | Write the masked profile for upload to Microsoft 365 Copilot | **User only** |
+| `export --tool m365` | Mask your profile, show it, and write it for upload to Microsoft 365 Copilot | **User only** |
 | `wipe` | Delete user data after typed confirmation; keep the log, its key and any anchor setting | **User only** |
 
 ## Privacy and limits
@@ -322,7 +354,7 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 - If the config is broken, MyBot does not know where a moved profile is. It tells you, and you delete that folder yourself.
 - Placeholder numbers start again after a wipe. Delete old drafts that still have placeholders, because they could get wrong names later.
 - If you use the [paste guard](#paste-guard-optional), turn it off. Without your mask words it blocks every prompt.
-- It cannot delete copies elsewhere, such as backups, or text your AI tool has received.
+- It cannot delete copies elsewhere, such as backups, or text your AI tool has received, such as a file you uploaded to an agent.
 
 ## Unconfirmed assumptions
 
@@ -341,17 +373,17 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap
 
-Milestones 1 to 8 are built; milestones 4 to 8 are waiting for review. Milestone 9 is next.
+All nine milestones are built; milestones 7 to 9 are waiting for review. MyBot has not been tested in a signed-in AI tool, and the open questions, such as which language model finds Turkish names, still need an answer before a release.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)
 3. Mask, check before sending, and restore (built)
-4. Examples, learn, compact and wipe (built, waiting for review)
-5. Setup and draft skills in Claude Code (built, waiting for review; drafts not tested with a real model)
-6. Gemini CLI and GitHub Copilot wrappers (built, waiting for review; not tested in a signed-in tool)
+4. Examples, learn, compact and wipe (built)
+5. Setup and draft skills in Claude Code (built; drafts not tested with a real model)
+6. Gemini CLI and GitHub Copilot wrappers (built; not tested in a signed-in tool)
 7. No-Python mode (built, waiting for review; not tested with a real model)
 8. Paste guard (built, waiting for review; for Claude Code and Gemini CLI, not possible in GitHub Copilot; not tested on Windows and macOS)
-9. Microsoft 365 Copilot version
+9. Microsoft 365 Copilot version (built, waiting for review; not tested in a Microsoft 365 account)
 
 ## Documents
 
