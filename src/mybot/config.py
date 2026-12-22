@@ -121,7 +121,7 @@ def text_problem(value: object) -> str | None:
     return None
 
 
-def _same_place(a: Path, b: Path) -> bool:
+def same_place(a: Path, b: Path) -> bool:
     if str(a).casefold() == str(b).casefold():
         return True
     try:
@@ -132,8 +132,8 @@ def _same_place(a: Path, b: Path) -> bool:
 
 def _overlap(a: Path, b: Path) -> bool:
     """True if the folders are the same, or one is inside the other."""
-    return any(_same_place(p, b) for p in (a, *a.parents)) or any(
-        _same_place(a, p) for p in b.parents
+    return any(same_place(p, b) for p in (a, *a.parents)) or any(
+        same_place(a, p) for p in b.parents
     )
 
 

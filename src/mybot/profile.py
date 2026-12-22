@@ -69,12 +69,7 @@ def load_profile(folder: Path) -> dict[str, Any]:
         ) from exc
 
 
-def check_profile(data: dict[str, Any]) -> tuple[list[str], list[str]]:
-    """Return the missing fields, and the problems in the others.
-
-    An unusable schema version is an error, because the fields cannot be judged without it.
-    Problems name a field or a position, never a value from the profile.
-    """
+def _require_version(data: dict[str, Any]) -> None:
     version = data.get("schema_version")
     if not is_version(version):
         raise MybotError('profile.json: "schema_version" is missing or is not a whole number.')
@@ -85,6 +80,26 @@ def check_profile(data: dict[str, Any]) -> tuple[list[str], list[str]]:
             f"{SCHEMA_VERSION}. Update MyBot. Your profile has not been changed."
         )
 
+
+def data_sources(data: dict[str, Any]) -> list[str]:
+    """Return the data sources in a fixed order. The rest of the profile may be incomplete."""
+    _require_version(data)
+    items = data.get("data_sources")
+    if not isinstance(items, list) or not items or _list_problems("data_sources", items):
+        raise MybotError(
+            "profile.json: data_sources is missing or not valid. Run:\n"
+            "  python -m mybot profile check"
+        )
+    return [source for source in DATA_SOURCES if source in items]
+
+
+def check_profile(data: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Return the missing fields, and the problems in the others.
+
+    An unusable schema version is an error, because the fields cannot be judged without it.
+    Problems name a field or a position, never a value from the profile.
+    """
+    _require_version(data)
     missing: list[str] = []
     problems: list[str] = []
     for name in _FIELDS:

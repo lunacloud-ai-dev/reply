@@ -2,7 +2,7 @@
 
 MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-**Status:** Early development. Only the first part exists: the config, the folders and the profile format. MyBot cannot mask text or draft replies yet, so it is not ready to use.
+**Status:** Early development. Only the first parts exist: the config, the folders, the profile format, consent and the activity log. MyBot cannot mask text or draft replies yet, so it is not ready to use.
 
 > **Your responsibility**
 >
@@ -20,18 +20,24 @@ MyBot will never send messages. Version 1 will have no Outlook or Teams connecto
 
 ## How to install
 
-There is no release yet. To try the first part, run this in a copy of this repository:
+There is no release yet. To try the first parts, run this in a copy of this repository:
 
 ```sh
 python -m pip install .
 python -m mybot init --tool claude-code --provider "Anthropic" --model "MODEL"
 python -m mybot profile check
+python -m mybot consent grant
+python -m mybot log verify
 ```
 
 - `init` creates `~/.mybot/`. Running it again changes only the settings you name and never overwrites a profile.
 - `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`. MyBot does not work inside any of them yet.
 - If you move your profile folder, run `python -m mybot init --profile NEW_FOLDER`.
 - `profile check` lists what is missing. A new profile is always incomplete, because the setup questions come in milestone 5.
+- `consent grant` shows the full warning and asks you to type `yes`. It works only in your own terminal. On Windows, use PowerShell or Windows Terminal instead of Git Bash.
+- A new AI tool, provider, model or data source needs new consent.
+- `log verify` checks that no log entry was changed, removed or added. If the check fails, MyBot stops, keeps the damaged log and asks for new consent in a new one.
+- `log anchor set --file PATH` copies the latest log position to a file elsewhere after every entry, such as in a company shared folder.
 
 > **Warning:** Do not run `pip install mybot`. That name on PyPI belongs to a different, unrelated package. This package is named `lunacloud-mybot` and is not on PyPI.
 
@@ -101,7 +107,7 @@ Alex then fills the gap, checks the reply and sends it.
 
 ### Commands
 
-`init` and `profile check` exist. The others are planned.
+`init`, `profile check` and all `consent` and `log` commands exist. The others are planned.
 
 Every command is written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
@@ -127,7 +133,7 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 - **What your AI tool receives:** MyBot itself will make no network calls at run time (assumption A5), but your AI tool will receive the masked text, your profile and your examples.
 - **Names can be missed:** the built-in rules will not find personal names. Turkish personal names are not reliably detected, so your own mask-word list matters most.
 - **Turkish suffixes:** MyBot will list restored names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
-- **Log:** it will stay in `~/.mybot/log/`, even if you move your profile. MyBot will log metadata, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit.
+- **Log:** it stays in `~/.mybot/log/`, even if you move your profile. It holds your approvals now. Once masking exists, it will also hold metadata about each check, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit. Without one, putting back an older copy of the whole `~/.mybot/` folder is not detected.
 - **No-Python mode:** if your company blocks Python, MyBot will continue only after you explicitly confirm. Nothing will be masked, real names will reach the AI tool, and there will be no verifiable consent log and no activity log.
 - **Your own data reduction:** `mask --self-redacted` will skip detection if you have already reduced the data yourself. The consent check and the check before sending will still run.
 
@@ -148,10 +154,10 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap (planned)
 
-Milestone 1 is built. Milestone 2 is next.
+Milestones 1 and 2 are built. Milestone 3 is next.
 
 1. Config, folders and profile schema (built)
-2. Consent and activity log
+2. Consent and activity log (built)
 3. Mask, check before sending, and restore
 4. Examples, learn, compact and wipe
 5. Setup and draft skills in Claude Code

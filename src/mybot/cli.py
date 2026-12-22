@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
+import sqlite3
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from mybot import __version__, config, profile
+from mybot import __version__, activity, config, consent, logview, profile
 from mybot.config import MybotError, display
 
 
@@ -54,6 +56,7 @@ def _init(args: argparse.Namespace) -> int:
     config.ensure_private_folder(config.log_dir())
     if created:
         profile.create_profile(folder)
+    activity.prepare()
     # Written last, so an interrupted first run can simply be repeated.
     if first_run or changes:
         config.save_config(settings)
@@ -77,6 +80,160 @@ def _profile_check(args: argparse.Namespace) -> int:
         return 1
     print("The profile is complete.")
     return 0
+
+
+def _confirmed(question: str) -> bool:
+    """Ask the user in person. Pressing Enter, or anything other than "yes", means no."""
+    print(f"\n{question}")
+    try:
+        return input('Type "yes" to confirm: ').strip().lower() == "yes"
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+
+
+def _require_terminal() -> None:
+    """Refuse piped input and output, so an AI tool cannot answer for the user by accident."""
+    if not (sys.stdin and sys.stdin.isatty() and sys.stdout and sys.stdout.isatty()):
+        raise MybotError(
+            "Only you can answer this, so run it in your own terminal and not through an AI "
+            "tool. On Windows, use PowerShell or Windows Terminal instead of Git Bash."
+        )
+
+
+def _show_notes(notes: Sequence[str | None]) -> None:
+    for note in notes:
+        if note:
+            print(f"Note: {note}", file=sys.stderr)
+
+
+def _consent_grant(args: argparse.Namespace) -> int:
+    _require_terminal()
+    terms = consent.current_terms()
+    state = activity.read_log()
+    if state is not None and state.problems:
+        print("The current log failed its check:")
+        for problem in state.problems:
+            print(f"  - {problem}")
+        print("It is kept as it is. If you give consent now, MyBot starts a new log.\n")
+    print(f"Data sources: {', '.join(terms['data_sources'])}\n")
+    if not _confirmed(terms["warning_text"]):
+        print("No consent was given. Nothing was logged.")
+        return 1
+    note = activity.append("grant", terms, replace_damaged=True)
+    print(f"Consent is logged for {terms['tool']} ({terms['provider']}, {terms['model']}).")
+    _show_notes([note])
+    return 0
+
+
+def _consent_check(args: argparse.Namespace) -> int:
+    notes = consent.check(args.tool)
+    print(f"Consent is valid for {args.tool}.")
+    _show_notes(notes)
+    return 0
+
+
+def _consent_revoke(args: argparse.Namespace) -> int:
+    _require_terminal()
+    state = activity.read_log()
+    if state is not None:
+        state.require_intact()
+    grant = consent.active_grant(state)
+    if grant is None:
+        print("There is no consent to withdraw.")
+        return 0
+    if not _confirmed(f"Withdraw your consent for {grant['tool']}?"):
+        print("Your consent is unchanged.")
+        return 1
+    note = activity.append("revoke", grant)
+    print("Your consent is withdrawn. MyBot will not draft until you give it again.")
+    _show_notes([note])
+    return 0
+
+
+def _log_state() -> activity.LogState:
+    state = activity.read_log()
+    if state is None:
+        raise MybotError(f"There is no log yet. Run:\n  {config.INIT_EXAMPLE}")
+    return state
+
+
+def _log_result(state: activity.LogState) -> int:
+    """Warn on stderr if the entries just shown are only those before a problem."""
+    if state.problems:
+        print("The log failed its check. Only the entries before it are used:", file=sys.stderr)
+        for problem in state.problems:
+            print(f"  - {problem}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _log_show(args: argparse.Namespace) -> int:
+    state = _log_state()
+    records = logview.select(state, days=args.days, source=args.source, answer=args.answer)
+    if args.json:
+        shown = [{name: r[name] for name in ("seq", "ts", "kind", "payload")} for r in records]
+        print(json.dumps(shown, indent=2, ensure_ascii=False))
+    else:
+        for r in records:
+            print(f"{r['seq']}  {r['ts']}  {r['kind']}: {logview.details(r)}")
+        if not records:
+            print("No entries.")
+    return _log_result(state)
+
+
+def _log_stats(args: argparse.Namespace) -> int:
+    state = _log_state()
+    print("\n".join(logview.stats_lines(logview.select(state, days=args.days), args.by)))
+    return _log_result(state)
+
+
+def _log_verify(args: argparse.Namespace) -> int:
+    state = _log_state()
+    print("\n".join(logview.check_lines(state)))
+    return 1 if state.problems or state.notes else 0
+
+
+def _log_anchor_set(args: argparse.Namespace) -> int:
+    path = activity.set_anchor(args.file)
+    print(f"The latest log position is now copied to {display(path)} after every entry.")
+    print("It is strong evidence only if you cannot edit that place yourself.")
+    return 0
+
+
+def _log_export(args: argparse.Namespace) -> int:
+    state = _log_state()
+    path = logview.write_new_file(args.output, logview.export_zip(state))
+    print(f"Exported to {display(path)}. Entries: {state.seq}. The log's key is not included.")
+    return _log_result(state)
+
+
+def _log_report(args: argparse.Namespace) -> int:
+    state = _log_state()
+    text = (logview.report_html if args.format == "html" else logview.report_markdown)(state)
+    if args.output is None:
+        print(text, end="")
+    else:
+        path = logview.write_new_file(args.output, text.encode("utf-8"))
+        print(f"Report: {display(path)}")
+    return _log_result(state)
+
+
+def _log_reindex(args: argparse.Namespace) -> int:
+    state = _log_state()
+    try:
+        logview.reindex(state)
+    except sqlite3.Error as exc:
+        raise MybotError(f"The search index could not be written: {exc}.") from exc
+    print(f"The search index is rebuilt. Entries: {state.seq}.")
+    return _log_result(state)
+
+
+def _days(text: str) -> int:
+    # The upper limit keeps the date calculation in range.
+    if not (text.isascii() and text.isdigit() and 1 <= int(text) <= 36500):
+        raise argparse.ArgumentTypeError("must be a whole number of days, 1 or more")
+    return int(text)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -115,7 +272,69 @@ def _parser() -> argparse.ArgumentParser:
         allow_abbrev=False,
     )
     check.set_defaults(run=_profile_check)
+
+    _add_consent(commands)
+    _add_log(commands)
     return parser
+
+
+def _group(commands: Any, name: str, text: str) -> Any:
+    """Add a command that only holds other commands."""
+    group = commands.add_parser(name, help=text, allow_abbrev=False)
+    return group.add_subparsers(title="commands", required=True, metavar="COMMAND")
+
+
+def _add(group: Any, name: str, run: Callable[[argparse.Namespace], int], text: str) -> Any:
+    parser = group.add_parser(name, help=text, description=text, allow_abbrev=False)
+    parser.set_defaults(run=run)
+    return parser
+
+
+def _add_consent(commands: Any) -> None:
+    group = _group(commands, "consent", "give, check or withdraw your consent")
+    _add(group, "grant", _consent_grant, "Show the warning and ask for your consent. User only.")
+    check = _add(
+        group, "check", _consent_check, "Exit code 0 means consent is valid, 1 means it is not."
+    )
+    check.add_argument(
+        "--tool", choices=config.TOOLS, required=True, help="the AI tool in use right now"
+    )
+    _add(group, "revoke", _consent_revoke, "Withdraw your consent. User only.")
+
+
+def _add_log(commands: Any) -> None:
+    log = _group(commands, "log", "show and check the consent and activity log")
+    show = _add(log, "show", _log_show, "List entries. Times are UTC.")
+    show.add_argument("--days", type=_days, metavar="N", help="only the last N days")
+    show.add_argument("--source", choices=activity.SOURCES)
+    show.add_argument("--answer", choices=activity.ANSWERS)
+    show.add_argument("--json", action="store_true", help="print JSON")
+
+    stats = _add(log, "stats", _log_stats, "Totals, including how often you said no.")
+    stats.add_argument("--days", type=_days, metavar="N", help="only the last N days")
+    stats.add_argument("--by", choices=logview.GROUPS, default="answer")
+
+    _add(
+        log,
+        "verify",
+        _log_verify,
+        "Check the log. Exit code 0 means everything was checked and is intact.",
+    )
+
+    anchor = _group(log, "anchor", "copy the latest log position to another place")
+    place = _add(anchor, "set", _log_anchor_set, "Copy the latest position to a file. User only.")
+    place.add_argument("--file", required=True, metavar="PATH")
+
+    export = _add(
+        log, "export", _log_export, "Write the entries for a compliance review. User only."
+    )
+    export.add_argument("-o", "--output", required=True, metavar="FILE.zip")
+
+    report = _add(log, "report", _log_report, "Print a readable summary, or write it to a file.")
+    report.add_argument("--format", choices=("md", "html"), default="md")
+    report.add_argument("-o", "--output", metavar="FILE", help="write a file, always as UTF-8")
+
+    _add(log, "reindex", _log_reindex, "Rebuild the search index from the log. User only.")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
