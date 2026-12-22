@@ -9,14 +9,17 @@ from mybot.config import MybotError
 
 # Changing the text needs a new version, which makes every user consent again.
 WARNING_VERSION = 1
+RESPONSIBILITY = (
+    "You are fully responsible for how you use MyBot, including complying with your company's "
+    "policies and checking every draft before you send it. MyBot does not check or guarantee "
+    "compliance."
+)
 WARNING_TEXT = (
     "MyBot will send your profile, your examples and the text you paste to {tool}, which uses "
     "{provider} and {model}. Masking is only a helper. It can miss names and does not guarantee "
     "privacy.\n"
     "\n"
-    "You are fully responsible for how you use MyBot, including complying with your company's "
-    "policies and checking every draft before you send it. MyBot does not check or guarantee "
-    "compliance.\n"
+    f"{RESPONSIBILITY}\n"
     "\n"
     "Do you confirm that your company policy allows this, and do you accept this responsibility?"
 )
@@ -43,7 +46,7 @@ def current_terms() -> dict[str, Any]:
         **ai_tool,
         "data_sources": profile.data_sources(profile.load_profile(settings.profile_dir)),
         "warning_version": WARNING_VERSION,
-        "warning_text": WARNING_TEXT.format(**ai_tool),
+        "warning_text": WARNING_TEXT.format(**{**ai_tool, "tool": config.tool_name(settings.tool)}),
     }
 
 

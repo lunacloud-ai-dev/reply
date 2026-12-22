@@ -1,6 +1,7 @@
 """The check before every send: mask, show the exact text, ask, log, and only then deliver it.
 
-`mask` copies the text. An example is stored instead, and sent later with the user's drafts.
+`mask` copies the text. An example is stored instead, and sent later with the user's drafts. An
+export is stored too, and sent when the user uploads it.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from mybot import activity, config, examples, masking, name_model, private_store
+from mybot import activity, config, examples, export, masking, name_model, private_store
 from mybot.config import MybotError, display
 from mybot.terminal import Terminal
 
@@ -45,14 +46,21 @@ class Review:
     parts: list[Part]
     words: list[masking.Word]
     self_redacted: bool = False
-    # Set for an example. Its placeholders get no numbers, and its names are never saved.
+    # Set for an example.
     audience: str | None = None
+    # The number of examples in an export.
+    examples: int = 0
     detector: masking.NameDetector = field(default_factory=name_model.detector)
+
+    @property
+    def _stores(self) -> bool:
+        """True for an example or export. It gets no numbers, and its names are never saved."""
+        return self.command != "mask"
 
     def run(self, deliver: Callable[[str], None]) -> bool:
         """Return True after a typed yes. `deliver` gets the text once the answer is logged."""
         known: dict[tuple[str, str], str] = {}
-        done = "copied" if self.audience is None else "stored"
+        done = "stored" if self._stores else "copied"
         while True:
             try:
                 masked = self._mask(known)
@@ -80,22 +88,32 @@ class Review:
                 [masking.clean(text) for text in texts], counts=[{} for _ in texts]
             )
         # The numbers of an example are never shown or stored, so none are used up.
-        allocate = private_store.allocate if self.audience is None else _count_from(len(known))
+        allocate = _count_from(len(known)) if self._stores else private_store.allocate
         return masking.mask(texts, self.words, allocate, known, self.detector)
 
     def _final(self, text: str) -> str:
         """Return the masked text as it is copied or stored."""
-        return text if self.audience is None else masking.unnumbered(text)
+        return masking.unnumbered(text) if self._stores else text
 
     def _show(self, masked: masking.Masked, text: str) -> None:
         show = self.terminal.show
         folder = config.load_config().profile_dir
-        tool = "{tool} ({provider}, {model})".format(**self.terms)
-        if self.audience is None:
+        tool = f"{config.tool_name(self.terms['tool'])} ({self.terms['provider']}, "
+        tool += f"{self.terms['model']})"
+        if not self._stores:
             number, _ = examples.count(folder)
             show(f"\nThis is the data you are about to send to {tool}:\n")
             show(masking.highlight(text, self.terminal.mark) if not self.self_redacted else text)
             show(f"\nYour profile and {number} examples are sent with it: {display(folder)}\n")
+        elif self.audience is None:
+            show(f"\nThis is the data you are about to export for {tool}:\n")
+            show(masking.unnumbered(joined(masked.texts), self.terminal.mark))
+            show(
+                f"\nIt holds your profile and {self.examples} examples. It is written to "
+                f"{display(export.path())}. Nothing is sent now, but {tool} receives it when you "
+                "upload it, and so does everyone who can use your agent. An edit here does not "
+                "change your profile.\n"
+            )
         else:
             show("\nThis is the data you are about to store as an example:\n")
             show(masking.unnumbered(joined(masked.texts), self.terminal.mark))
@@ -118,7 +136,7 @@ class Review:
             possible = masking.possible_names(masked.texts)
             if possible:
                 show(f"Could be names: {', '.join(possible)}")
-        show(f"\n{_RESPONSIBILITY}\n\n{_ASK_SEND if self.audience is None else _ASK_STORE}")
+        show(f"\n{_RESPONSIBILITY}\n\n{_ASK_STORE if self._stores else _ASK_SEND}")
 
     def _edit(self, masked: masking.Masked) -> None:
         """Change the raw texts or the word list. The whole check then runs again."""
@@ -149,10 +167,10 @@ class Review:
                 show("Nothing changed. The text above does not contain that.")
                 return
             new = masking.clean(ask("Replace it with (Enter to remove it): "))
-            if self.audience is None:
-                texts = [text.replace(old, new) for text in masked.texts]
-            else:
+            if self._stores:
                 texts = [masking.replace_unnumbered(text, old, new) for text in masked.texts]
+            else:
+                texts = [text.replace(old, new) for text in masked.texts]
             # Back to the real names, so the result is masked again as a whole.
             self.parts = [
                 Part(part.source, masking.restore(text, masked.names).text)
@@ -162,7 +180,7 @@ class Review:
             show("Nothing changed.")
 
     def _approve(self, masked: masking.Masked, text: str, deliver: Callable[[str], None]) -> None:
-        keep = bool(masked.names) and self.audience is None
+        keep = bool(masked.names) and not self._stores
         mapping = private_store.save_mapping(masked.names) if keep else None
         try:
             self._log("yes", masked)
@@ -173,7 +191,8 @@ class Review:
             raise
 
     def _log(self, answer: str, masked: masking.Masked | None) -> None:
-        """Write one entry for each kind of source."""
+        """Write one entry for each kind of source, or one for an export."""
+        ai_tool = {n: self.terms[n] for n in ("tool", "provider", "model", "warning_version")}
         for source in dict.fromkeys(part.source for part in self.parts):
             characters = 0
             items: dict[str, int] = {}
@@ -183,18 +202,13 @@ class Review:
                 characters += len(self._final(masked.texts[index]) if masked else part.text)
                 for label, count in (masked.counts[index] if masked else {}).items():
                     items[label] = items.get(label, 0) + count
-            note = activity.append(
-                "data_check",
-                {
-                    "source": source,
-                    "command": self.command,
-                    **{n: self.terms[n] for n in ("tool", "provider", "model", "warning_version")},
-                    "reduction": "self-redacted" if self.self_redacted else "automatic",
-                    "characters": characters,
-                    "masked_items": items,
-                    "answer": answer,
-                },
-            )
+            entry = {**ai_tool, "characters": characters, "masked_items": items, "answer": answer}
+            if self.command == "export":
+                note = activity.append("export", {**entry, "examples": self.examples})
+            else:
+                reduction = "self-redacted" if self.self_redacted else "automatic"
+                entry |= {"source": source, "command": self.command, "reduction": reduction}
+                note = activity.append("data_check", entry)
             if note:
                 print(f"Note: {note}", file=sys.stderr)
 

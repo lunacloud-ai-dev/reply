@@ -97,7 +97,7 @@ def check_audience(data: dict[str, Any], audience: str) -> None:
     """Refuse an audience that is not in the profile. Its id is used as a folder name."""
     _require_version(data)
     items = data.get("audiences")
-    if not isinstance(items, list) or _audience_problems(items):
+    if not isinstance(items, list) or audience_problems(items):
         raise MybotError(
             "profile.json: audiences is missing or not valid. Run:\n  python -m mybot profile check"
         )
@@ -128,7 +128,7 @@ def check_profile(data: dict[str, Any]) -> tuple[list[str], list[str]]:
         elif not isinstance(value, list):
             problems.append(f"{name} must be a list")
         elif name == "audiences":
-            problems += _audience_problems(value)
+            problems += audience_problems(value)
         else:
             problems += _list_problems(name, value)
     return missing, problems
@@ -152,7 +152,7 @@ def _list_problems(name: str, items: list[Any]) -> list[str]:
     return problems
 
 
-def _audience_problems(items: list[Any]) -> list[str]:
+def audience_problems(items: list[Any]) -> list[str]:
     problems = []
     seen: set[str] = set()
     for number, item in enumerate(items, start=1):

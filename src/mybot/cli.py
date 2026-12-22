@@ -7,6 +7,7 @@ import io
 import json
 import sqlite3
 import sys
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -18,6 +19,8 @@ from mybot import (
     config,
     consent,
     examples,
+    export,
+    interactive,
     logview,
     masking,
     name_model,
@@ -31,6 +34,21 @@ from mybot.vendor.promptsuite import clipboard
 
 
 def _init(args: argparse.Namespace) -> int:
+    if not args.interactive:
+        _save_settings(args)
+        return 0
+    with terminal.open_terminal() as user:
+        interactive.introduce(user)
+        settings = _save_settings(args, user)
+        interactive.ask_profile(user, settings.profile_dir)
+        interactive.next_steps(user, settings)
+    return 0
+
+
+def _save_settings(
+    args: argparse.Namespace, user: terminal.Terminal | None = None
+) -> config.Config:
+    """Create the config and folders, or change them. `user` can answer what is missing."""
     changes: dict[str, Any] = {}
     for name in ("tool", "provider", "model"):
         value = getattr(args, name)
@@ -49,6 +67,8 @@ def _init(args: argparse.Namespace) -> int:
 
     first_run = not config.config_path().exists()
     if first_run:
+        if user:
+            interactive.ask_settings(user, changes)
         needed = [f"--{n}" for n in ("tool", "provider", "model") if n not in changes]
         if needed:
             raise MybotError(
@@ -79,11 +99,12 @@ def _init(args: argparse.Namespace) -> int:
     print(f"Config: {display(config.config_path())}")
     print(f"Profile: {display(folder)} ({'new' if created else 'already there, not changed'})")
     print(f"AI tool: {settings.tool} ({settings.provider}, {settings.model})")
-    return 0
+    return settings
 
 
 def _profile_check(args: argparse.Namespace) -> int:
-    folder = config.load_config().profile_dir
+    settings = config.load_config()
+    folder = settings.profile_dir
     missing, problems = profile.check_profile(profile.load_profile(folder))
     print(f"Profile: {display(folder)}")
     print(f"Schema version: {profile.SCHEMA_VERSION} (current)")
@@ -98,6 +119,7 @@ def _profile_check(args: argparse.Namespace) -> int:
             'names. Their names start with "unmasked-". Mask each one with add-example in your '
             "own terminal, then delete it."
         )
+    _show_notes([export.reminder(settings)])
     if missing or problems or unmasked:
         return 1
     print("The profile is complete.")
@@ -304,10 +326,10 @@ def _read_parts(inputs: Sequence[tuple[str, str | None]]) -> list[review.Part]:
     return parts
 
 
-def _prepare_masking() -> tuple[dict[str, Any], list[masking.Word]]:
+def _prepare_masking(tool: str | None = None) -> tuple[dict[str, Any], list[masking.Word]]:
     """Check the consent and load what every masking command needs."""
     terms = consent.current_terms()
-    _show_notes(consent.check(terms["tool"]))
+    _show_notes(consent.check(tool or terms["tool"]))
     words = private_store.load_words()
     private_store.delete_old_mappings()
     return terms, words
@@ -338,6 +360,7 @@ def _mask(args: argparse.Namespace) -> int:
             print("Nothing was copied.")
             return 1
     print("Copied. Paste it into your AI tool.")
+    _show_notes([export.reminder(config.load_config())])
     return 0
 
 
@@ -359,6 +382,36 @@ def _store_example(args: argparse.Namespace) -> int:
             print("Nothing was stored.")
             return 1
     print("Stored. MyBot can use it for your next drafts.")
+    _show_notes([export.reminder(config.load_config())])
+    return 0
+
+
+def _export(args: argparse.Namespace) -> int:
+    with terminal.open_terminal() as user:
+        terms, words = _prepare_masking(args.tool)
+        read_at = time.time()
+        folder = config.load_config().profile_dir
+        data = profile.load_profile(folder)
+        if any(profile.check_profile(data)):
+            raise MybotError(
+                "Your profile is not complete, so nothing was exported. To complete it, run:\n"
+                f"  {interactive.COMMAND}"
+            )
+        sources = export.sources(folder, data)
+        parts = _read_parts([("example", str(path)) for _, path in sources])
+        texts = [(heading, part.text) for (heading, _), part in zip(sources, parts, strict=True)]
+        document = review.Part("example", export.document(data, texts))
+        number = sum(path.parent != folder for _, path in sources)
+
+        check = review.Review(user, terms, "export", [document], words, examples=number)
+        if not check.run(lambda text: export.write_export(text, read_at)):
+            print("Nothing was exported.")
+            return 1
+    print(f"Exported to {display(export.path())}. Upload only this file to your agent.")
+    print("If the agent already has an older one, remove that first.")
+    _, unmasked = examples.count(folder)
+    if unmasked:
+        print(f"Left out, because they were never masked: {unmasked} examples.")
     return 0
 
 
@@ -381,6 +434,8 @@ def _compact(args: argparse.Namespace) -> int:
             elif answer != "no":
                 break
     print(f"Examples removed: {len(removed)}." if found else "There are no near-duplicates.")
+    if removed:
+        _show_notes([export.reminder(config.load_config())])
     return 0
 
 
@@ -405,7 +460,8 @@ def _wipe(args: argparse.Namespace) -> int:
             f"\nIt keeps the consent and activity log in {display(config.log_dir())}, its key and "
             "any anchor setting. The log holds no message text and no names. Other files in "
             "your profile folder also stay.\n"
-            "MyBot cannot delete copies elsewhere, such as backups, or what your AI tool received."
+            "MyBot cannot delete copies elsewhere, such as backups, or what your AI tool received, "
+            "such as a file you uploaded to an agent."
         )
         if name_model.folder().exists():
             user.show(
@@ -549,6 +605,12 @@ def _parser() -> argparse.ArgumentParser:
         metavar="FOLDER",
         help="where the profile is; after moving it, give the new folder",
     )
+    init.add_argument(
+        "--interactive",
+        action="store_true",
+        help="ask the setup questions here, for an AI tool without a setup skill; only you can "
+        "answer them",
+    )
     init.set_defaults(run=_init)
 
     profile_commands = commands.add_parser(
@@ -566,6 +628,16 @@ def _parser() -> argparse.ArgumentParser:
     _add_masking(commands)
     _add_names(commands)
     _add_examples(commands)
+    out = _add(
+        commands,
+        "export",
+        _export,
+        "Mask your profile, rules and examples, show them, and write one file for upload after "
+        "you type yes. User only.",
+    )
+    out.add_argument(
+        "--tool", choices=export.TOOLS, required=True, help="the AI tool that gets the file"
+    )
     _add(
         commands,
         "wipe",

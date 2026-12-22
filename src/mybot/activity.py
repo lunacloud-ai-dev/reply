@@ -105,6 +105,14 @@ _KINDS: dict[str, dict[str, Callable[[object], bool]]] = {
     },
     "grant": _APPROVAL,
     "revoke": _APPROVAL,
+    # An export brings in no new text, so it is not a `data_check`. Every answer is logged.
+    "export": {
+        **_AI_TOOL,
+        "examples": lambda v: _count(v, 0),
+        "characters": lambda v: _count(v, 0),
+        "masked_items": _masked,
+        "answer": lambda v: v in ANSWERS,
+    },
     # Written before anything is deleted. The numbers say how many there were.
     "wipe": {
         "examples": lambda v: _count(v, 0),

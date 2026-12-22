@@ -26,7 +26,7 @@ DESCRIPTION = (
     "You review and send every message."
 )
 
-# The AI tool must never run these. `export` is planned for milestone 9.
+# The AI tool must never run these.
 USER_ONLY = (
     "mask",
     "restore",
@@ -332,12 +332,61 @@ def copilot() -> Files:
     }
 
 
+# ---- Microsoft 365 Copilot ---------------------------------------------------
+# https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-build-agents
+#
+# The user pastes one of these files into the Instructions field of an agent. The field takes 8,000
+# characters. A note such as NOTE would use some of them, so these files have none.
+
+M365_LIMIT = 8000
+
+
+def _quote(start: str) -> str:
+    """Return a quoted text of no-Python mode, word for word."""
+    text = fill(NO_PYTHON, tool_name="Microsoft 365 Copilot")
+    return text[text.index(f"> {start}") :].split("\n\n")[0]
+
+
+def m365() -> Files:
+    # Copilot cannot be sure of its model, so the text does not ask it to fill one in.
+    warning = _quote("Python is not available").replace(
+        "{provider} and {model}", "Microsoft and the model selected in Copilot"
+    )
+    normal = fill(
+        "m365/rules.md",
+        profile="Your knowledge has the file `mybot-profile.txt`. The user masked it.",
+        no_profile="Ask the user to run `python -m mybot export --tool m365` and to upload the "
+        "file to this agent, or first `python -m mybot init --interactive` if MyBot is not set "
+        "up. Stop.",
+        names="   - Keep each placeholder exactly as it is, such as `PERSON_1`. Do not translate, "
+        "renumber or invent one. In Turkish, add an ending with an apostrophe: `CUSTOMER_1'e`.",
+        first_line="",
+    )
+    unmasked = fill(
+        "m365/rules.md",
+        profile="Your knowledge has the file `mybot-profile-unmasked.txt`. It can hold real names.",
+        no_profile='After the yes in part 1, go on with "If there is no profile yet".',
+        names="   - Use names as they are in the message.",
+        first_line="Data reduction: OFF\n",
+    )
+    return {
+        "wrappers/m365/instructions.md": fill("m365/instructions.md", rules=normal),
+        "wrappers/m365/instructions-no-python.md": fill(
+            "m365/instructions-no-python.md",
+            rules=unmasked,
+            warning=warning,
+            question=_quote("Before you paste"),
+        ),
+    }
+
+
 # ---- all tools -------------------------------------------------------------
 
 WRAPPERS: dict[str, Callable[[], Files]] = {
     "claude": claude,
     "gemini": gemini,
     "copilot": copilot,
+    "m365": m365,
 }
 
 

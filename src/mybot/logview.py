@@ -138,6 +138,11 @@ def details(record: dict[str, Any]) -> str:
         what = "consent given" if record["kind"] == "grant" else "consent withdrawn"
         return f"{what} for {ai_tool}; data sources: {', '.join(data['data_sources'])}"
     masked = ", ".join(f"{label} {n}" for label, n in sorted(data["masked_items"].items()))
+    if record["kind"] == "export":
+        return (
+            f"export of the profile, answer {data['answer']}, examples: {data['examples']}, "
+            f"{data['characters']} characters, masked: {masked or 'nothing'}, for {ai_tool}"
+        )
     return (
         f"{data['command']}, {data['source']}, answer {data['answer']}, "
         f"{data['characters']} characters, reduction {data['reduction']}, "
@@ -165,6 +170,8 @@ def stats_lines(records: Sequence[dict[str, Any]], group: str) -> list[str]:
     ordered = sorted(counts.items()) if group == "day" else counts.most_common()
     lines += [f"  {name}: {number}" for name, number in ordered]
     kinds = Counter(r["kind"] for r in records)
+    if kinds["export"]:
+        lines.append(f"Exports of the profile, with any answer: {kinds['export']}")
     lines.append(f"Consent given: {kinds['grant']}, withdrawn: {kinds['revoke']}")
     return lines
 

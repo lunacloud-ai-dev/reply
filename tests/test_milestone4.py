@@ -19,7 +19,7 @@ from home import without_random
 from test_milestone2 import CHECK
 from test_milestone3 import ENGLISH, SECRET_TEXT, TURKISH, CommandTest
 
-from mybot import activity, cli, examples, masking, private_store
+from mybot import activity, cli, examples, export, masking, private_store
 from mybot.config import MybotError
 
 SOURCE = Path(cli.__file__).parent
@@ -247,6 +247,8 @@ def commands(
 
 
 class InputPathTest(ExampleTest):
+    raw: Sequence[Path] = ()
+
     def test_text_has_one_way_in_and_one_way_through(self) -> None:
         self.assertEqual(
             uses("read_clipboard", "read_text", "read_bytes", "open", "buffer", "readlines"),
@@ -256,13 +258,18 @@ class InputPathTest(ExampleTest):
         self.assertEqual(uses("_read_input"), {"cli._read_parts", "cli._restore"})
         # What `_read_parts` returns goes into a Review, and only a Review masks.
         self.assertEqual(uses("_read_parts"), uses("Review"))
-        self.assertEqual(uses("Part"), {"cli._read_parts", "review.Review", "review.Review._edit"})
+        # `_export` joins texts from `_read_parts` with the profile, and gives them to a Review.
+        self.assertEqual(
+            uses("Part"),
+            {"cli._read_parts", "cli._export", "review.Review", "review.Review._edit"},
+        )
         parser_only = {"cli._add_masking"}  # A variable with the same name.
         self.assertEqual(uses("mask") - parser_only, {"review.Review._mask"})
-        # What leaves is the clipboard or a stored example.
+        # What leaves is the clipboard, a stored example or an export.
         self.assertEqual(uses("write_clipboard"), {"cli._copy"})
         self.assertEqual(uses("_copy"), {"cli._mask", "cli._restore"})
         self.assertEqual(uses("store"), {"cli._store_example", "cli._store_example.store"})
+        self.assertEqual(uses("write_export"), {"cli._export"})
 
     def inputs(self, parser: argparse.ArgumentParser) -> Iterator[list[str]]:
         """Return arguments that reach every input of a command, whatever it is called."""
@@ -290,8 +297,10 @@ class InputPathTest(ExampleTest):
     def everything_written(self) -> str:
         parts = [self.board]
         for path in self.home.rglob("*"):
-            # The word list and the mappings are the places where names belong.
-            if path.is_file() and not {"note.txt", "mask-words.json", "mappings"} & {*path.parts}:
+            # The word list and the mappings are the places where names belong. `raw` are the
+            # files that this test fills with names itself.
+            places = {"note.txt", "mask-words.json", "mappings"}
+            if path.is_file() and path not in self.raw and not places & {*path.parts}:
                 name = str(path.relative_to(self.home))
                 parts.append(name + path.read_text(encoding="utf-8", errors="replace"))
         return without_random("\n".join(parts))
@@ -300,7 +309,17 @@ class InputPathTest(ExampleTest):
         """Runs every command there is, also ones added later, with text in every input."""
         path = self.profile / "profile.json"
         data = json.loads(path.read_text(encoding="utf-8"))
-        self.write_profile(data | {"data_sources": ["email", "teams", "document"]})
+        # Names in every file that `export` reads. The JSON hides the letters of TURKISH in escapes.
+        example = self.profile / "examples" / "boss" / "0123456789abcdef.md"
+        self.raw = [path, self.profile / "rules.md", example]
+        example.parent.mkdir(parents=True)
+        example.write_text(ENGLISH, encoding="utf-8")
+        self.raw[1].write_text(TURKISH, encoding="utf-8")
+        audiences = [{"id": "boss", "label": "Priya", "tone": "Kestrel"}]
+        data |= {"data_sources": ["email", "teams", "document"], "languages": ["en"]}
+        data |= {"audiences": audiences, "first_move": "Ask Ayşe Yılmaz."}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.run_cli("init", "--tool", "m365")
         self.grant()
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(self.home)
@@ -344,7 +363,13 @@ class InputPathTest(ExampleTest):
                         code, out = self.run_with(answers, *name, *args)
                         written = self.everything_written().replace(ENGLISH, "", 1)
                         if not {*name} & NOT_MASKED:
-                            self.assertEqual(read, masked, "all text that is read is masked")
+                            if name == ("export",) and read:
+                                self.assertEqual(len(masked), 1)
+                                self.assertIn("Ayşe Yılmaz", masked[0], "also the profile")
+                                for text in read:
+                                    self.assertIn(text, masked[0])
+                            else:
+                                self.assertEqual(read, masked, "all text that is read is masked")
                             for item in SECRET_TEXT:
                                 self.assertNotIn(item, written)
                                 self.assertNotIn(item, without_random(out))
@@ -354,12 +379,16 @@ class InputPathTest(ExampleTest):
                             self.assertEqual(bool(self.mappings()), name == ("mask",) and not fails)
                             if fails:
                                 self.assertEqual(self.board, ENGLISH)
-                                self.assertEqual(self.stored(), [])
+                                self.assertEqual(self.stored(), [example])
+                                self.assertFalse(export.path().exists())
                                 self.assertNotIn("self-redacted", out)
-                                self.assertEqual(self.checks()[-1]["answer"], "error")
+                                last = self.state().records[-1]
+                                own = "export" if name == ("export",) else "data_check"
+                                self.assertEqual(last["kind"], own)
+                                self.assertEqual(last["payload"]["answer"], "error")
                     shutil.rmtree(self.root)
                     shutil.copytree(backup, self.root)
-        self.assertEqual(masked_commands, set(activity.CHECK_COMMANDS))
+        self.assertEqual(masked_commands, {*activity.CHECK_COMMANDS, "export"})
 
     def test_ai_tools_cannot_run_the_new_commands(self) -> None:
         self.add("Ask Priya.", "yes")
@@ -368,6 +397,7 @@ class InputPathTest(ExampleTest):
             ["add-example", "--audience", "boss", "-"],
             ["learn", "--audience", "boss", "-"],
             ["compact"],
+            ["export", "--tool", "m365"],
             ["wipe"],
         ):
             result = subprocess.run(
