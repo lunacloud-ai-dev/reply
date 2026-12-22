@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "name": "mybot-paste-guard",
+            "command": "foreach ($python in 'python', 'py') { $LASTEXITCODE = 3; & $python \"${extensionPath}/paste_guard.py\" gemini-cli; if ($LASTEXITCODE -eq 0) { exit 0 } }; [Console]::Error.WriteLine('The MyBot paste guard found no working Python with MyBot, so the prompt is blocked.'); exit 2",
+            "timeout": 60000
+          }
+        ]
+      }
+    ]
+  }
+}

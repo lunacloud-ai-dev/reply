@@ -112,11 +112,62 @@ This describes the **Copilot** harness in the VS Code documentation of December 
 - **Never run by the AI tool:** VS Code has no rules that you can set to block a command, only rules that make it ask. To get a question before each **user only** command and each command that names `~/.mybot/private/`, copy the content of [settings-example.json](wrappers/copilot/settings-example.json) into your *User* settings. If the question appears, choose **Skip**. Only an organization can set rules that block, with `permissions.deny` in its managed settings.
 - **What the rules do not do:** they match the text of a command. Copilot can run a command that it sees as read-only without checking them, and they do not cover its tools that read files. **Allow all** skips the questions. They are not a security boundary.
 
+### Paste guard (optional)
+
+The paste guard checks each prompt before your AI tool sends it to the model. It blocks a prompt that has one of your mask words, a secret, an email address or a phone number. This catches one common mistake: pasting the original message instead of the masked one. It is **off by default**. Installing MyBot does not turn it on, and it covers every prompt in that tool, not only those for MyBot.
+
+It is a helper with the same limits as masking: a name that is not on your list gets through.
+
+| Tool | Paste guard |
+|---|---|
+| Claude Code 2.1.295 or later | Yes |
+| Gemini CLI | Yes. Checked with version 0.74.1 on Linux |
+| GitHub Copilot in VS Code | **No.** Copilot [ignores the answer of a prompt hook](https://docs.github.com/en/copilot/reference/hooks-reference), so it cannot block |
+
+**Turn it on** after setup, in the folder of your copy of MyBot.
+
+- **Claude Code:** give the Python command that you use for MyBot: `python`, `python3`, `py`, or a full path if you use a virtual environment. Then start Claude Code again.
+
+  ```sh
+  claude plugin install mybot-paste-guard@lunacloud-mybot --config python=python3
+  ```
+
+- **Gemini CLI on macOS and Linux:** it tries `python`, then `python3`.
+
+  ```sh
+  gemini extensions install wrappers/gemini/paste-guard-macos-linux
+  ```
+
+- **Gemini CLI on Windows:** it tries `python`, then `py`.
+
+  ```powershell
+  gemini extensions install wrappers\gemini\paste-guard-windows
+  ```
+
+**Test it.** Type `Test 0532 123 45 67` as a prompt. The number is invented. If the guard is on, you see `The MyBot paste guard blocked this prompt`. If you get an answer from the model, the guard does not work. Test it again after each update of your AI tool or of Python.
+
+**Turn it off:**
+
+```sh
+claude plugin uninstall mybot-paste-guard@lunacloud-mybot
+gemini extensions uninstall mybot-paste-guard
+```
+
+What to know:
+
+- **When it is on and cannot check, it blocks every prompt.** This happens if Python or MyBot is missing, or if `mask-words.json` is missing or broken. The message says why. Turn it off before you `wipe` your data, uninstall MyBot or use MyBot without Python.
+- **When your AI tool may skip it:** a Claude Code version before 2.1.295 lets a prompt through if Python is missing or the guard takes too long. Gemini CLI does so if the guard takes more than 60 seconds; the guard stops itself after 10. Gemini CLI also does not load an extension whose files were changed, and only shows a warning at the start. Settings that turn off all hooks also turn this one off. An opened project can hold such settings.
+- **Files are mostly not checked.** Claude Code does not pass files that you mention with `@`. Gemini CLI passes their text. Neither passes the content of images and attached documents, or of files that the AI tool opens by itself.
+- **The blocked text stays on your computer.** It is not sent to the model, but your AI tool can keep it in its own history or session files. Claude Code does.
+- **`mask --self-redacted`:** the guard cannot know that you approved a text. If it has a mask word or a phone number, it is blocked. Replace that part, or turn the guard off.
+- The message shows only what kind was found and how many. Nothing is logged.
+- In Claude Code, the guard also checks messages that the tool sends to itself, such as the result of a background agent.
+
 ### If your company blocks Python
 
 Use this only if you cannot install Python because of a company rule. It is never a way around a MyBot error: if a command reports a problem, correct the problem.
 
-1. Install the part for your AI tool (step 2 above) and start setup. Say that your company blocks Python.
+1. Install the part for your AI tool (step 2 above), without the paste guard, and start setup. Say that your company blocks Python.
 2. MyBot shows a warning: nothing is masked, and your messages, examples and profile go to the AI tool with all real names. It continues only after a clear yes. A no, or an unclear answer, stops it.
 3. Save the consent note that it gives you. The note is not verifiable.
 4. Setup asks its questions and saves your profile in the folder you choose, by default `~/.mybot/profile`. Your AI tool may ask before it writes there.
@@ -286,6 +337,7 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 - If the log is damaged, MyBot keeps it and records the wipe in a new one. If the log cannot be written at all, nothing is deleted.
 - If the config is broken, MyBot does not know where a moved profile is. It tells you, and you delete that folder yourself.
 - Placeholder numbers start again after a wipe. Delete old drafts that still have placeholders, because they could get wrong names later.
+- If you use the [paste guard](#paste-guard-optional), turn it off. Without your mask words it blocks every prompt.
 - It cannot delete copies elsewhere, such as backups, or text your AI tool has received.
 
 ## Unconfirmed assumptions
@@ -300,12 +352,12 @@ The plan builds on these, but they are not yet confirmed and may change.
 | A4 | First languages are English and Turkish |
 | A5 | MyBot makes no network calls of its own while running: no server, no telemetry, no update check. Downloading a language model during installation is the only exception |
 | A6 | Python 3.10 or later, on Windows, macOS and Linux |
-| A7 | The paste guard, a hook that blocks prompts containing your mask words or detected sensitive data, is included and off by default |
+| A7 | The paste guard, a hook that blocks prompts containing your mask words or detected sensitive data, is included and off by default. It works in Claude Code and Gemini CLI only |
 | A8 | The log is never pruned automatically |
 
 ## Roadmap
 
-Milestones 1 to 7 are built; milestone 7 is waiting for review. Milestone 8 is next.
+Milestones 1 to 8 are built; milestones 7 and 8 are waiting for review. Milestone 9 is next.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)
@@ -314,7 +366,7 @@ Milestones 1 to 7 are built; milestone 7 is waiting for review. Milestone 8 is n
 5. Setup and draft skills in Claude Code (built; not tried in a signed-in tool)
 6. Gemini CLI and GitHub Copilot wrappers (built; not tried in a signed-in tool)
 7. No-Python mode (built, waiting for review; not tried in a signed-in tool)
-8. Paste guard
+8. Paste guard (built, waiting for review; for Claude Code and Gemini CLI, not possible in GitHub Copilot; not tested on Windows and macOS)
 9. Microsoft 365 Copilot version
 
 ## Documents

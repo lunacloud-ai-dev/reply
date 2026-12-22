@@ -9,6 +9,11 @@
       "name": "mybot",
       "source": "./wrappers/claude",
       "description": "Drafts replies to email and chat messages (e.g., Teams) in your own style. You review and send every message."
+    },
+    {
+      "name": "mybot-paste-guard",
+      "source": "./wrappers/claude/paste-guard",
+      "description": "Optional: blocks a prompt that has one of your MyBot mask words, a secret, an email address or a phone number. It is a helper and can miss some."
     }
   ]
 }

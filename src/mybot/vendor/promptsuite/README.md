@@ -13,4 +13,6 @@ Fixes made in PromptSuite do not arrive here by themselves. Copy them by hand an
 | `filelock.py` | `tools/flightlog/promptsuite_flightlog/filelock.py` | None, except the first line about PromptSuite's own copying |
 | `ledger.py` | `tools/flightlog/promptsuite_flightlog/ledger.py` | Only the hash, JSON and segment name helpers were taken. `compute_event_hash` leaves out `event_id`, `flight_id`, `client`, `actor` and `meta`, so no username or hostname has a place. `list_segments` and `segment_path` take the folder as an argument |
 
+`hook.py` and `launcher.py` from Shield were not copied. The paste guard in `src/mybot/guard.py` follows their pattern, but is new and blocks when it fails.
+
 Writing, checking, the index, anchors, the report and the export follow the PromptSuite pattern, but are written for MyBot in `src/mybot/activity.py` and `src/mybot/logview.py`. They add an HMAC to every entry, never remove entries and use no network. Masking follows Shield, but `src/mybot/masking.py` uses numbered placeholders, joins overlapping findings instead of dropping one, and adds the Turkish rules.
