@@ -8,12 +8,11 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Current state
 
-- Milestones 1 (config, folders, profile format), 2 (consent and activity log) and 3 (masking, check before sending, restore) are approved and merged. Milestones 4 (examples, learn, compact, wipe), 5 (setup and draft skills in Claude Code), 6 (Gemini CLI and Copilot wrappers), 7 (no-Python mode) and 8 (paste guard) are built and waiting for review. Next, after approval: milestone 9 (spec section 12).
+- Milestones 1 (config, folders, profile format), 2 (consent and activity log), 3 (masking, check before sending, restore), 4 (examples, learn, compact, wipe), 5 (setup and draft skills in Claude Code) and 6 (Gemini CLI and Copilot wrappers) are approved and merged. Milestones 7 (no-Python mode) and 8 (paste guard) are built and waiting for review. Next: milestone 9 (spec section 12).
 - Open in milestone 5: the drafts were never tested with a real model. Run `python scripts/eval_drafts.py` where Claude Code is signed in, and read the results.
 - Open in milestone 6: neither wrapper was tried in a signed-in tool, and Google limits Gemini CLI to company licenses and paid API keys (spec section 15).
 - Open in milestone 7: the mode is only skill text, and no real model was tested with it. `scripts/eval_drafts.py` has six conversations for it.
 - Open in milestone 8: the guard works in Claude Code and Gemini CLI only, because GitHub Copilot cannot block a prompt (spec section 8). It was tried on Linux, not on Windows or macOS.
-- Still open from milestone 3: which language model finds Turkish names (spec section 15).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 
@@ -31,7 +30,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 3. Nothing reaches the clipboard for the AI tool until the user has seen the exact text and typed "yes". Never add a way to skip this.
 4. Never log message text, names, mask words, usernames, hostnames or a hash of any text.
 5. Never describe masking as complete or guaranteed. It is a helper.
-6. No network calls at run time. No telemetry, server or update check.
+6. No network calls at run time. The only exception is `names install`, which the user runs once. No telemetry, server or update check.
 7. Updates never change or delete user data.
 8. MyBot never sends a message.
 
@@ -45,7 +44,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Conventions
 
-- Python 3.10 or later, standard library only. Presidio is an optional extra.
+- Python 3.10 or later, standard library only. The name model (`names` extra: onnxruntime, tokenizers) is optional, so import those packages only in `name_model.py`.
 - Must work on Windows, macOS and Linux.
 - Run as `python -m mybot <command>`. No console scripts, no `.exe`, no `shell=True`, `eval` or `exec`.
 - Always set `encoding="utf-8"` for files and subprocesses. Test with `ı ş ğ İ ç ö ü`.

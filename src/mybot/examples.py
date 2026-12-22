@@ -196,7 +196,7 @@ def _delete(path: Path) -> bool:
 
 def _remaining(plan: WipePlan) -> list[Path]:
     home, private = config.home_dir(), config.private_dir()
-    left = [path for path in home.iterdir() if path.name not in ("log", "private")]
+    left = [path for path in home.iterdir() if path.name not in ("log", "private", "name-model")]
     left += [path for path in private.iterdir() if path.name not in ("log", ".lock")]
     for folder in plan.profiles:
         if folder != (home / "profile").resolve():
