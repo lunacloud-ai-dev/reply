@@ -19,7 +19,7 @@ TOOLS = ("claude-code", "gemini-cli", "copilot-vscode", "m365")
 # For the user, where the id alone does not say which tool it is.
 _TOOL_NAMES = {"m365": "Microsoft 365 Copilot"}
 
-INIT_EXAMPLE = 'python -m mybot init --tool TOOL --provider "PROVIDER" --model "MODEL"'
+INIT_EXAMPLE = 'python -EP -m mybot init --tool TOOL --provider "PROVIDER" --model "MODEL"'
 
 
 class MybotError(Exception):

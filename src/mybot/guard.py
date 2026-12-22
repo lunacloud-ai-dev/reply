@@ -22,6 +22,9 @@ _KINDS = {
     "SECRET": "secrets",
     "EMAIL": "email addresses",
     "PHONE": "phone numbers",
+    "CARD": "card numbers",
+    "IBAN": "IBANs",
+    "NATIONAL_ID": "national ID numbers",
 }
 
 
@@ -51,7 +54,7 @@ def problem(data: bytes, event: str) -> str | None:
     found = ", ".join(f"{kind}: {number}" for kind, number in kinds.items())
     return (
         f"The MyBot paste guard blocked this prompt. Found: {found}. Nothing was sent to the AI "
-        "model. Run `python -m mybot mask` in your own terminal and paste the masked text."
+        "model. Run `python -EP -m mybot mask` in your own terminal and paste the masked text."
     )
 
 

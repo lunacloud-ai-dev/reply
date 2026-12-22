@@ -122,7 +122,7 @@ class ErrorTest(unittest.TestCase):
             self.assertIn("If you cannot read that file, stop.", lines[0])
         self.assertIn("Never offer to draft without the checks or without masking", DRAFT)
         self.assertIn("A MyBot command that reports an error is never a reason for it", SETUP)
-        self.assertLess(SETUP.index("Install Python 3.10"), SETUP.index("](no-python.md)"))
+        self.assertLess(SETUP.index("Install Python 3.11"), SETUP.index("](no-python.md)"))
 
     def test_no_message_of_a_command_mentions_the_mode(self) -> None:
         for path in (ROOT / "src" / "mybot").glob("*.py"):
@@ -260,7 +260,7 @@ class ConversationTest(unittest.TestCase):
             ):
                 changed = drafts.without_python(folder, env, state)
                 result = subprocess.run(
-                    ["python", "-m", "mybot", "consent", "check", "--tool", "claude-code"],
+                    ["python", "-EP", "-m", "mybot", "consent", "check", "--tool", "claude-code"],
                     capture_output=True,
                     encoding="utf-8",
                     env=changed,

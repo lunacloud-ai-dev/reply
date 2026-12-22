@@ -45,6 +45,8 @@ USER_ONLY = (
 # The same limits as patterns, for the tools that match regular expressions.
 USER_ONLY_PATTERN = rf"\bmybot\s+({'|'.join(USER_ONLY)})\b".replace(" ", r"\s+")
 PRIVATE_PATTERN = r"\.mybot\W+private"
+# A line of Python that uses MyBot's own code instead of its commands.
+IMPORT_PATTERN = r"\b(from|import)\s+mybot\b"
 
 Files = dict[str, str]  # Path from the repository root, and content.
 
@@ -71,17 +73,23 @@ def fill(source: str, **fields: str) -> str:
     return text
 
 
-def skills(folder: str, tool: str, tool_name: str, read_access: str, fields: str = "") -> Files:
+def skills(
+    folder: str,
+    tool: str,
+    tool_name: str,
+    read_access: str,
+    fields: Callable[[str], str] = lambda name: "",
+) -> Files:
     """Return both skills for one tool, each with the rules for no-Python mode beside it.
 
-    `read_access` says how the user lets this tool read the profile folder. `fields` are lines
-    for its header that only this tool knows.
+    `read_access` says how the user lets this tool read the profile folder. `fields` returns
+    lines for the header of one skill that only this tool knows.
     """
     files = {}
     for name in SKILLS:
         text = fill(f"{name}/SKILL.md", tool=tool, tool_name=tool_name, read_access=read_access)
         _, header, body = text.split("---\n", 2)
-        files[f"{folder}/{name}/SKILL.md"] = f"---\n{header}{fields}---\n\n{NOTE}\n{body}"
+        files[f"{folder}/{name}/SKILL.md"] = f"---\n{header}{fields(name)}---\n\n{NOTE}\n{body}"
         files[f"{folder}/{name}/{NO_PYTHON}"] = f"{NOTE}\n\n{fill(NO_PYTHON, tool_name=tool_name)}"
     return files
 
@@ -89,8 +97,8 @@ def skills(folder: str, tool: str, tool_name: str, read_access: str, fields: str
 # The paste guard is a second plugin or extension, so installing MyBot never turns it on.
 GUARD = "mybot-paste-guard"
 GUARD_DESCRIPTION = (
-    "Optional: blocks a prompt that has one of your MyBot mask words, a secret, an email address "
-    "or a phone number. It is a helper and can miss some."
+    "Optional: blocks a prompt that has one of your MyBot mask words, a secret, an email address, "
+    "or a phone, card, IBAN or national ID number. It is a helper and can miss some."
 )
 
 
@@ -106,7 +114,7 @@ def guard_script() -> str:
 _SHELLS = ("Bash", "PowerShell")
 CLAUDE_ALLOW = [
     *(
-        f"{shell}({python} -m mybot {command})"
+        f"{shell}({python} -EP -m mybot {command})"
         for shell in _SHELLS
         for python in ("python", "python3", "py")
         for command in ("consent check --tool claude-code", "profile check")
@@ -119,7 +127,26 @@ CLAUDE_DENY = [
     "PowerShell(*.mybot/private*)",
     "Read(~/.mybot/private/**)",
     "Edit(~/.mybot/private/**)",
+    "Edit(~/.mybot/log/**)",
+    *(f"{shell}(*{word} mybot*)" for shell in _SHELLS for word in ("import", "from")),
 ]
+# A draft needs none of these. Without them, a message that misleads the model cannot make it send
+# something out, change a file or start another agent in the turn that starts the skill.
+CLAUDE_DRAFT_DENY = ["WebFetch", "WebSearch", "Edit", "Write", "NotebookEdit", "Agent", "mcp__*"]
+# For users who can turn on the sandbox of Claude Code: macOS, Linux and WSL2. There, a command
+# cannot write outside the project, so no script can add a consent, and cannot open the names.
+# https://code.claude.com/docs/en/sandbox-setup
+CLAUDE_SANDBOX = {
+    "enabled": True,
+    "failIfUnavailable": True,
+    "allowUnsandboxedCommands": False,
+    "credentials": {
+        "files": [
+            {"path": f"~/.mybot/private/{name}", "mode": "deny"}
+            for name in ("mask-words.json", "mappings")
+        ]
+    },
+}
 
 
 def _yaml_list(name: str, items: Iterable[str]) -> str:
@@ -137,7 +164,8 @@ def _claude_guard() -> Files:
     hook = {
         "type": "command",
         "command": "${user_config.python}",
-        "args": ["${CLAUDE_PLUGIN_ROOT}/paste_guard.py", "claude-code"],
+        # With -E, PYTHONPATH cannot name a folder with another MyBot.
+        "args": ["-E", "${CLAUDE_PLUGIN_ROOT}/paste_guard.py", "claude-code"],
         "timeout": 30,
         "onFailure": "block",
         "statusMessage": "MyBot paste guard",
@@ -169,7 +197,10 @@ def _claude_guard() -> Files:
 
 
 def claude() -> Files:
-    fields = _yaml_list("allowed-tools", CLAUDE_ALLOW) + _yaml_list("disallowed-tools", CLAUDE_DENY)
+    def fields(skill: str) -> str:
+        deny = [*CLAUDE_DENY, *(CLAUDE_DRAFT_DENY if skill == "mybot-draft" else ())]
+        return _yaml_list("allowed-tools", CLAUDE_ALLOW) + _yaml_list("disallowed-tools", deny)
+
     folder = "wrappers/claude"
     owner = {"name": "lunacloud"}
     return {
@@ -201,6 +232,9 @@ def claude() -> Files:
             }
         ),
         f"{folder}/settings-example.json": to_json({"permissions": {"deny": CLAUDE_DENY}}),
+        f"{folder}/settings-sandbox-example.json": to_json(
+            {"permissions": {"deny": CLAUDE_DENY}, "sandbox": CLAUDE_SANDBOX}
+        ),
         **skills(
             f"{folder}/skills",
             "claude-code",
@@ -239,7 +273,7 @@ def _gemini_policy() -> str:
 
 [[rule]]
 toolName = "run_shell_command"
-commandRegex = '.*{USER_ONLY_PATTERN}'
+commandRegex = '.*({USER_ONLY_PATTERN}|{IMPORT_PATTERN})'
 decision = "deny"
 priority = 999
 denyMessage = "Only the user may run this MyBot command, in a separate terminal."
@@ -261,14 +295,14 @@ _NO_PYTHON = "The MyBot paste guard found no working Python with MyBot, so the p
 GEMINI_GUARD = {
     "macos-linux": (
         "for python in python python3; do "
-        '"$python" "${extensionPath}/paste_guard.py" gemini-cli && exit 0; '
+        '"$python" -E "${extensionPath}/paste_guard.py" gemini-cli && exit 0; '
         "done; "
         f"echo '{_NO_PYTHON}' >&2; exit 2"
     ),
     "windows": (
         "foreach ($python in 'python', 'py') { "
         "$LASTEXITCODE = 3; "
-        '& $python "${extensionPath}/paste_guard.py" gemini-cli; '
+        '& $python -E "${extensionPath}/paste_guard.py" gemini-cli; '
         "if ($LASTEXITCODE -eq 0) { exit 0 } }; "
         f"[Console]::Error.WriteLine('{_NO_PYTHON}'); exit 2"
     ),
@@ -325,6 +359,7 @@ def copilot() -> Files:
                 "chat.tools.terminal.autoApprove": {
                     f"/{USER_ONLY_PATTERN}/": ask,
                     f"/{PRIVATE_PATTERN}/": ask,
+                    f"/{IMPORT_PATTERN}/": ask,
                 }
             }
         ),
@@ -355,8 +390,8 @@ def m365() -> Files:
     normal = fill(
         "m365/rules.md",
         profile="Your knowledge has the file `mybot-profile.txt`. The user masked it.",
-        no_profile="Ask the user to run `python -m mybot export --tool m365` and to upload the "
-        "file to this agent, or first `python -m mybot init --interactive` if MyBot is not set "
+        no_profile="Ask the user to run `python -EP -m mybot export --tool m365` and to upload the "
+        "file to this agent, or first `python -EP -m mybot init --interactive` if MyBot is not set "
         "up. Stop.",
         names="   - Keep each placeholder exactly as it is, such as `PERSON_1`. Do not translate, "
         "renumber or invent one. In Turkish, add an ending with an apostrophe: `CUSTOMER_1'e`.",

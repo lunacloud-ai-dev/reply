@@ -94,7 +94,7 @@ def install(source: Path | None, progress: Callable[[int, int], None]) -> None:
         raise MybotError(
             f"The name model could not be installed ({type(exc).__name__}). If your network "
             f"blocks the download, get {' and '.join(FILES)} from\n  {SOURCE}\nin another way and "
-            "run:\n  python -m mybot names install --from FOLDER"
+            "run:\n  python -EP -m mybot names install --from FOLDER"
         ) from None
     finally:
         if new.exists():
@@ -140,7 +140,8 @@ class ModelNames:
         except Exception:
             raise MybotError(
                 f"The name model in {display(folder())} cannot be used. Install it again with "
-                "`python -m mybot names install`, or remove it with `python -m mybot names remove`."
+                "`python -EP -m mybot names install`, or remove it with "
+                "`python -EP -m mybot names remove`."
             ) from None
         self._start = self._tokenizer.token_to_id("[CLS]")
         self._end = self._tokenizer.token_to_id("[SEP]")

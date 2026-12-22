@@ -24,7 +24,7 @@ WARNING_TEXT = (
     "Do you confirm that your company policy allows this, and do you accept this responsibility?"
 )
 
-_GRANT = "Run this in your own terminal:\n  python -m mybot consent grant"
+_GRANT = "Run this in your own terminal:\n  python -EP -m mybot consent grant"
 _MUST_MATCH = {
     "tool": "the AI tool",
     "provider": "the provider",
@@ -65,7 +65,7 @@ def check(tool: str) -> list[str]:
     if terms["tool"] != tool:
         raise MybotError(
             f"MyBot is set up for {terms['tool']}, not for {tool}. Use it there, or change the "
-            "tool with `python -m mybot init` and give new consent."
+            "tool with `python -EP -m mybot init` and give new consent."
         )
     state = activity.read_log()
     if state is not None:

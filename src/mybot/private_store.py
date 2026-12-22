@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from mybot import config
+from mybot import config, terminal
 from mybot.config import MybotError, display
 from mybot.masking import MASK_LABELS, WORD_LABELS, Word, clean, word_problem
 from mybot.vendor.promptsuite import filelock
@@ -145,17 +145,22 @@ def allocate(labels: Sequence[str]) -> list[int]:
 class Mapping:
     path: Path
     names: dict[str, str]
+    created: str = ""
 
     def delete(self) -> None:
         self.path.unlink(missing_ok=True)
 
 
 def save_mapping(names: dict[str, str]) -> Mapping:
+    """Save the names of one message, also if it has none.
+
+    An empty one shows `restore` that a draft with names cannot belong to this message.
+    """
     with locked():
         path = mappings_dir() / f"{secrets.token_hex(8)}.json"
-        created = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        created = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         config.write_json(path, {"mapping_version": _VERSION, "created": created, "names": names})
-    return Mapping(path, names)
+    return Mapping(path, names, created)
 
 
 def delete_old_mappings() -> None:
@@ -169,15 +174,19 @@ def delete_old_mappings() -> None:
 
 
 def open_mappings() -> list[Mapping]:
-    """Return every mapping that was not restored yet."""
+    """Return every mapping that was not restored yet, the latest one last."""
+    if terminal.run_by_agent():
+        raise MybotError("Only the user can open the real names, in their own terminal.")
     with locked():
         mappings = []
         for path in sorted(mappings_dir().glob("*.json")):
             data = config.read_json_object(path)
-            names = data.get("names")
+            names, created = data.get("names"), data.get("created")
             if data.get("mapping_version") != _VERSION or not (
-                isinstance(names, dict) and all(isinstance(name, str) for name in names.values())
+                isinstance(names, dict)
+                and all(isinstance(name, str) for name in names.values())
+                and isinstance(created, str)
             ):
                 raise MybotError(f"{display(path)} is not a usable mapping. Delete it.")
-            mappings.append(Mapping(path, names))
-        return mappings
+            mappings.append(Mapping(path, names, created))
+        return sorted(mappings, key=lambda mapping: mapping.created)

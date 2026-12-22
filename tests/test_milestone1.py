@@ -201,7 +201,7 @@ class BrokenConfigTest(HomeTest):
         code, out = self.run_cli("profile", "check")
         self.assertEqual(code, 1)
         self.assertIn("not set up yet", out)
-        self.assertIn("python -m mybot init", out)
+        self.assertIn("python -EP -m mybot init", out)
 
     def test_broken_config_is_explained_and_never_overwritten(self) -> None:
         self.setup_mybot()
@@ -293,7 +293,7 @@ class ModuleTest(HomeTest):
     def test_runs_as_a_module_with_piped_output(self) -> None:
         folder = str(self.home / "Şirket İçi")
         result = subprocess.run(
-            [sys.executable, "-m", "mybot", *SETUP, "--profile", folder],
+            [sys.executable, "-EP", "-m", "mybot", *SETUP, "--profile", folder],
             capture_output=True,
             encoding="utf-8",
         )

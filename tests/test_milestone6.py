@@ -28,10 +28,10 @@ NAMES = {
     "copilot": ("copilot-vscode", "GitHub Copilot in VS Code"),
 }
 AGENT_COMMANDS = (
-    "python -m mybot profile check",
-    "python -m mybot consent check --tool gemini-cli",
-    'python -m mybot init --tool gemini-cli --provider "Example" --model "Example 1"',
-    "python -m mybot log show",
+    "python -EP -m mybot profile check",
+    "python -EP -m mybot consent check --tool gemini-cli",
+    'python -EP -m mybot init --tool gemini-cli --provider "Example" --model "Example 1"',
+    "python -EP -m mybot log show",
     "cat ~/.mybot/profile/profile.json",
 )
 PRIVATE_PATHS = (
@@ -97,7 +97,7 @@ class EveryWrapperTest(unittest.TestCase):
 class RuleTest(unittest.TestCase):
     def check(self, command: str, private: str) -> None:
         for name in wrappers.USER_ONLY:
-            for line in (f"python -m mybot {name}", f"cd x && py -m mybot  {name} --help"):
+            for line in (f"python -EP -m mybot {name}", f"cd x && py -m mybot  {name} --help"):
                 self.assertRegex(line, command)
         for line in AGENT_COMMANDS:
             self.assertNotRegex(line, command)
@@ -130,7 +130,8 @@ class RuleTest(unittest.TestCase):
         rules = data["chat.tools.terminal.autoApprove"]
         for rule in rules.values():
             self.assertEqual(rule, {"approve": False, "matchCommandLine": True})
-        command, private = (key[1:-1] for key in rules)
+        command, private, imports = (key[1:-1] for key in rules)
+        self.assertRegex('python -c "from mybot import cli"', imports)
         self.check(command, private)
 
     @unittest.skipUnless(shutil.which("gemini"), "needs Gemini CLI")
@@ -260,7 +261,7 @@ class AgentTerminalTest(HomeTest):
 
         pid, screen = pty.fork()
         if pid == 0:
-            command = [sys.executable, "-m", "mybot", *args]
+            command = [sys.executable, "-EP", "-m", "mybot", *args]
             os.execve(sys.executable, command, {**os.environ, **extra})
         os.write(screen, b"no\n")
         seen = b""

@@ -61,6 +61,15 @@ if sys.platform == "win32":
     _lock = _declare(_kernel32.GlobalLock, wintypes.LPVOID, wintypes.HGLOBAL)
     _unlock = _declare(_kernel32.GlobalUnlock, wintypes.BOOL, wintypes.HGLOBAL)
 
+    _register = _declare(_user32.RegisterClipboardFormatW, wintypes.UINT, wintypes.LPCWSTR)
+    # Windows then keeps the text out of its clipboard history and off the user's other devices.
+    # https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats
+    _KEEP_LOCAL = (
+        "ExcludeClipboardContentFromMonitorProcessing",
+        "CanIncludeInClipboardHistory",
+        "CanUploadToCloudClipboard",
+    )
+
     class _Clipboard:
         """The open clipboard. Writing needs an owner window, so make one that is never shown."""
 
@@ -95,18 +104,24 @@ if sys.platform == "win32":
                 _unlock(handle)
         return data.decode("utf-16-le", errors="replace").split("\0", 1)[0]
 
+    def _put(kind: int, data: bytes) -> None:
+        handle = _alloc(_GMEM_MOVEABLE, len(data))
+        pointer = _lock(handle) if handle else None
+        if not pointer:
+            raise ClipboardError("there is not enough memory for the clipboard")
+        ctypes.memmove(pointer, data, len(data))
+        _unlock(handle)
+        if not _set(kind, handle):
+            _free(handle)  # Windows owns the memory only after a success.
+            raise ClipboardError("the Windows clipboard could not be written")
+
     def _write_windows(text: str) -> None:
-        data = text.encode("utf-16-le") + b"\0\0"
         with _Clipboard():
-            handle = _alloc(_GMEM_MOVEABLE, len(data))
-            pointer = _lock(handle) if handle else None
-            if not pointer:
-                raise ClipboardError("there is not enough memory for the clipboard")
-            ctypes.memmove(pointer, data, len(data))
-            _unlock(handle)
-            if not _empty() or not _set(_CF_UNICODETEXT, handle):
-                _free(handle)  # Windows owns the memory only after a success.
+            if not _empty():
                 raise ClipboardError("the Windows clipboard could not be written")
+            for name in _KEEP_LOCAL:  # Before the text, so it is never there without them.
+                _put(_register(name), b"\0\0\0\0")
+            _put(_CF_UNICODETEXT, text.encode("utf-16-le") + b"\0\0")
 
 
 def _read_cmd() -> list[str] | None:

@@ -2,7 +2,7 @@
   "name": "mybot-paste-guard",
   "displayName": "MyBot paste guard",
   "version": "0.1.0",
-  "description": "Optional: blocks a prompt that has one of your MyBot mask words, a secret, an email address or a phone number. It is a helper and can miss some.",
+  "description": "Optional: blocks a prompt that has one of your MyBot mask words, a secret, an email address, or a phone, card, IBAN or national ID number. It is a helper and can miss some.",
   "author": {
     "name": "lunacloud"
   },

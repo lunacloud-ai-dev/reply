@@ -9,15 +9,16 @@ https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-buil
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Any
 
-from mybot import config, profile
+from mybot import config, masking, profile
 from mybot.vendor.promptsuite.config import atomic_write_text
 
 TOOLS = ("m365",)
 FILE_NAME = "mybot-profile.txt"
-COMMAND = "python -m mybot export --tool m365"
+COMMAND = "python -EP -m mybot export --tool m365"
 
 
 def folder() -> Path:
@@ -57,7 +58,10 @@ def document(data: dict[str, Any], texts: list[tuple[str, str]]) -> str:
     for item in data["audiences"]:
         lines.append(f"audience {item['id']}: {item['label']}. tone: {item['tone']}")
     blocks = ["\n".join(lines)]
-    blocks += [f"=== {heading} ===\n{text.strip()}" for heading, text in texts]
+    # A text must not start a block of its own, such as other rules.
+    for heading, text in texts:
+        text = re.sub(r"(?m)^(\s*)={3,}", r"\1= = =", masking.clean(text).strip())
+        blocks.append(f"=== {heading} ===\n{text}")
     return "\n\n".join(blocks) + "\n"
 
 

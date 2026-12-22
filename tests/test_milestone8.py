@@ -45,6 +45,9 @@ FOUND = {
     "ara: 0532 123 45 67 / +90 532 123 45 68": "phone numbers: 2",
     f"key {SECRET}": "secrets: 1",
     "şifre: Gizli99": "secrets: 1",
+    "card 4111-1111-1111-1111": "card numbers: 1",
+    "TR330006100519786457841326": "IBANs: 1",
+    "TC 10000000146": "national ID numbers: 1",
     "/mybot:mybot-draft\nHi Blorvane": "mask words: 1",
     '<pasted_content id="1a2b">\nBlorvane\n</pasted_content id="1a2b">': "mask words: 1",
 }
@@ -55,7 +58,7 @@ CLEAN = (
     "My company blocks Python. yes",
     "Fix the bug in src/app.py, line 120, commit 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
     "İyi günler, can you draft this? ı ş ğ İ ç ö ü 😀",
-    "python -m mybot init --tool claude-code --provider Anthropic --model 'Example 1'",
+    "python -EP -m mybot init --tool claude-code --provider Anthropic --model 'Example 1'",
 )
 
 

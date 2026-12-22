@@ -20,14 +20,18 @@ MyBot never sends messages. Version 1 has no Outlook or Teams connector; you cop
 
 ## How to install
 
-There is no release yet. To try MyBot, you need Python 3.10 or later and a copy of this repository. Run these in your own terminal, in the folder of that copy.
+There is no release yet. To try MyBot, you need Python 3.11 or later and a copy of this repository. Run these in your own terminal, in the folder of that copy.
 
 1. Install the Python package:
 
    ```sh
    python -m pip install .
-   python -m mybot --version
+   python -EP -m mybot --version
    ```
+
+   Always write `-EP`. Without it, Python first looks for modules in the open folder, so a file in a project you did not write could run in place of MyBot. MyBot does not start without it.
+
+   For the exact versions that were tested, each checked by its hash, see [requirements/](requirements/README.md).
 
    If your system has no `python` command, use `python3`, or `py` on Windows. If you install into a virtual environment, activate it in every terminal you use for MyBot, also the one where you start your AI tool.
 
@@ -85,9 +89,9 @@ Copilot cannot run commands or read your local files. You set up MyBot in the te
 
 **Set it up**
 
-1. In your own terminal, run `python -m mybot init --interactive`. It asks one question at a time and saves your profile. If you stop, run it again to continue. It never changes an answer that you saved.
+1. In your own terminal, run `python -EP -m mybot init --interactive`. It asks one question at a time and saves your profile. If you stop, run it again to continue. It never changes an answer that you saved.
 2. Follow the steps it prints: fill in your [mask words](#your-mask-words), run `consent grant`, and add examples with `add-example`. If you want, write your own rules in a file named `rules.md` in your profile folder. Without rules, the agent uses your examples only. You can also ask the agent later to suggest rules from them.
-3. Run `python -m mybot export --tool m365`. It masks everything again, shows the exact text and writes `~/.mybot/export/mybot-profile.txt` after you type `yes`.
+3. Run `python -EP -m mybot export --tool m365`. It masks everything again, shows the exact text and writes `~/.mybot/export/mybot-profile.txt` after you type `yes`.
 4. In Microsoft 365 Copilot, select **New agent**, then **Skip to configure**. Give it a name, such as MyBot.
 5. Copy all of [wrappers/m365/instructions.md](wrappers/m365/instructions.md) into **Instructions**.
 6. Under **Knowledge**, upload `mybot-profile.txt`, and nothing else. In the file window on macOS, press Command+Shift+G and type `~/.mybot/export`, because the folder is hidden. Do not add emails, chats or websites. Turn off **Search all websites** and **Reference people in organization**.
@@ -109,6 +113,8 @@ To draft, run `mask`, paste the masked text into the agent, and run `restore` on
 - **Allowed without asking:** the skills may run `consent check` and `profile check`, and read `~/.mybot/profile/`. Claude Code asks you about everything else, such as saving an answer in your profile, depending on your permission mode. This lasts until your next message, so setup can ask again later.
 - **A moved profile:** by default, Claude Code asks before it reads a folder outside your project. For a profile in another folder, type `/add-dir FOLDER` in the session, or add the folder to `permissions.additionalDirectories` in `~/.claude/settings.json`.
 - **Never run by the AI tool:** the skills tell Claude not to run the **user only** commands below and not to read `~/.mybot/private/`. As a second layer, they carry rules that make Claude Code refuse the usual forms of these, but only while a skill is active. For all sessions, copy the `deny` rules from [settings-example.json](wrappers/claude/settings-example.json) into `~/.claude/settings.json`.
+- **During a draft,** Claude Code also refuses to open websites, edit files, use connectors or start other agents, until your next message. A message that misleads the model then has fewer ways to do harm.
+- **Stronger, on macOS, Linux and WSL2:** copy [settings-sandbox-example.json](wrappers/claude/settings-sandbox-example.json) instead. It has the same `deny` rules and turns on the [sandbox of Claude Code](https://code.claude.com/docs/en/sandbox-setup) for every project. Commands then cannot open your mask words and name mappings, and cannot write to MyBot's folder, so a script cannot give consent for you. It also limits what other commands may do. It was made from the documentation and not tested. There is no sandbox on Windows itself.
 - **What the rules do not do:** they match the text of a command, so another way of writing it, or a script that opens the files itself, can get past them. They are not a security boundary. The **user only** commands that show names or need your answer, such as `mask` and `consent grant`, also refuse to run when a tool captures their output, or when Claude Code, Gemini CLI or Copilot has marked the terminal as its own. A program that hides both gets past this.
 
 ### Permissions in Gemini CLI
@@ -119,7 +125,7 @@ This describes version 0.74.1 (December 2026), from its documentation and code. 
 |---|---|
 | To trust the folder you start it in | Trust it only if you know what is in it |
 | To activate `mybot-setup` or `mybot-draft` | Allow it, if you asked for it |
-| To run `python -m mybot profile check`, `consent check` or `init` | Read the command, then choose **Allow once** each time. **Allow for this session** covers every command that starts with `python`, also `python -m mybot mask`, and goes before the extension's rules |
+| To run `python -EP -m mybot profile check`, `consent check` or `init` | Read the command, then choose **Allow once** each time. **Allow for this session** covers every command that starts with `python`, also `python -EP -m mybot mask`, and goes before the extension's rules |
 | To write `profile.json` or `rules.md` | Read the change, then choose **Allow once** |
 
 - **Reading your profile:** Gemini CLI does not ask. It refuses files outside the folder you started it in. Type `/directory add ~/.mybot/profile` in each session, and confirm that you trust that folder. You can also start with `gemini --include-directories ~/.mybot/profile`, or add the folder to `context.includeDirectories` in `~/.gemini/settings.json`. Add only the profile folder, never `~/.mybot`.
@@ -133,7 +139,7 @@ This describes the **Copilot** harness in the VS Code documentation of December 
 
 | VS Code asks | What to choose |
 |---|---|
-| To run `python -m mybot profile check`, `consent check` or `init` | Read the command, then choose **Allow Once**. Do not save an approval for a prefix such as `python`, because it also covers `python -m mybot mask` |
+| To run `python -EP -m mybot profile check`, `consent check` or `init` | Read the command, then choose **Allow Once**. Do not save an approval for a prefix such as `python`, because it also covers `python -EP -m mybot mask` |
 | To read files in your profile folder, which is outside your project | Allow the file, or the folder `~/.mybot/profile` for this session. If VS Code offers a larger folder, such as your home folder, allow only the file |
 | To edit `profile.json` or `rules.md` | Read the change, then choose **Allow Once** |
 
@@ -143,7 +149,7 @@ This describes the **Copilot** harness in the VS Code documentation of December 
 
 ### Paste guard (optional)
 
-The paste guard checks each prompt before your AI tool sends it to the model. It blocks a prompt that has one of your mask words, a secret, an email address or a phone number. This catches one common mistake: pasting the original message instead of the masked one. It is **off by default**. Installing MyBot does not turn it on, and it covers every prompt in that tool, not only those for MyBot.
+The paste guard checks each prompt before your AI tool sends it to the model. It blocks a prompt that has one of your mask words, a secret, an email address, or a phone, card, IBAN or Turkish ID number. This catches one common mistake: pasting the original message instead of the masked one. It is **off by default**. Installing MyBot does not turn it on, and it covers every prompt in that tool, not only those for MyBot.
 
 It is a helper with the same limits as masking: a name that is not on your list gets through.
 
@@ -221,7 +227,7 @@ The same profile, examples and rules work in all tools. Install the part for the
 - `init` creates `~/.mybot/`. Running it again changes only the settings you name and never overwrites a profile.
 - `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`, which is Microsoft 365 Copilot.
 - `init --interactive` asks the setup questions in your own terminal. It is for Microsoft 365 Copilot, but works for every tool. It does not save an answer that has one of your mask words, an email address or a phone number.
-- If you move your profile folder, run `python -m mybot init --profile NEW_FOLDER`.
+- If you move your profile folder, run `python -EP -m mybot init --profile NEW_FOLDER`.
 - `profile check` lists what is missing, and reports examples that were saved without Python and never masked. A new profile is incomplete until setup has asked its questions.
 - `consent grant` shows the full warning and asks you to type `yes`. It works only in your own terminal. On Windows, use PowerShell or Windows Terminal instead of Git Bash.
 - A new AI tool, provider, model or data source needs new consent.
@@ -229,7 +235,7 @@ The same profile, examples and rules work in all tools. Install the part for the
 - `add-example` takes one of your real replies, and `learn` your edited final version. Both take the text you copied, or a file, mask it, show it and store it only after you type `yes`. The audience, such as `boss`, must be in `profile.json`. Setup adds it there.
 - `add-example --decision` stores a past decision with your reasoning instead of a reply.
 - `compact` shows pairs of examples that are almost the same and asks before it removes the older one.
-- `python -m mybot wipe` deletes your config, profile, examples, mask words and name mappings after you type `wipe`. See [Deleting your data](#deleting-your-data).
+- `python -EP -m mybot wipe` deletes your config, profile, examples, mask words and name mappings after you type `wipe`. See [Deleting your data](#deleting-your-data).
 - `log verify` checks that no log entry was changed, removed or added. If the check fails, MyBot stops, keeps the damaged log and asks for new consent in a new one.
 - `log anchor set --file PATH` copies the latest log position to a file elsewhere after every entry, such as in a company shared folder.
 
@@ -249,6 +255,7 @@ Without the optional name model below, MyBot finds the names on your list, and a
 ```
 
 - Capitals, accents and Turkish endings do not matter: "Ayşe" also finds "AYSE" and "Ayşeye". Names of up to three letters need the right accents, so "Şen" does not hide "sen".
+- Invisible characters and look-alike letters, such as a Cyrillic "о" in "Blоrvane", do not hide a name.
 - For a full name, the first and last name are also found alone if they start with a capital. To find "ayşe" too, list "Ayşe" by itself.
 - Words that are also in `exact` match only as you wrote them. Use it for names that are ordinary words, such as "Can".
 - Emails, phone numbers, web addresses, card numbers, IBANs, Turkish ID numbers, IP addresses and common secrets are found by pattern, without a list.
@@ -259,7 +266,7 @@ A language model finds many more names. It runs on your computer, without the ne
 
 ```sh
 python -m pip install ".[names]"
-python -m mybot names install
+python -EP -m mybot names install
 ```
 
 - In a small test with 52 invented Turkish and English messages, `mask` found 79 of 82 names with it, and 4 of 82 without it and without a word list. Real messages may give lower results.
@@ -270,13 +277,13 @@ python -m mybot names install
 ## How to use
 
 1. Set up once with `/mybot:mybot-setup`, `/mybot-setup` in Gemini CLI and VS Code, or [in the terminal](#microsoft-365-copilot) for Microsoft 365 Copilot: profile, audiences, tone, red lines, consent and examples.
-2. Copy the message and run `python -m mybot mask` in your own terminal. Names become placeholders such as `PERSON_1`.
+2. Copy the message and run `python -EP -m mybot mask` in your own terminal. Names become placeholders such as `PERSON_1`.
 3. Read the exact text about to be sent and type `yes`. Anything else copies nothing.
 4. In Claude Code, type `/mybot:mybot-draft`. In Gemini CLI or VS Code, type `/mybot-draft`. In Microsoft 365 Copilot, open your agent. Then paste the masked text. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
-5. Run `python -m mybot restore` to put the real names back.
-6. Check the draft, edit it and send it yourself. Optionally run `python -m mybot learn` with your final version.
+5. Copy the draft and run `python -EP -m mybot restore` to put the real names back. It shows which names it puts in. It asks you first if they belong to another message than the last one, or if a link holds one.
+6. Check the draft, edit it and send it yourself. Optionally run `python -EP -m mybot learn` with your final version.
 
-At step 3, `edit` lets you change the text or add mask words, then show the check again.
+At step 3, `edit` lets you change the text or add mask words, then show the check again. If you stop, MyBot clears the original text from your clipboard, so you cannot paste it by mistake.
 
 ### Example
 
@@ -294,11 +301,15 @@ Sam
 **Masked text, after `mask`**
 
 ```text
+--- MyBot 3f9a1c72: text 1 of 1, email ---
 Hi PERSON_1,
 PERSON_2 from CUSTOMER_1 is asking which file format the export uses,
 and who should join the call on Thursday.
 PERSON_3
+--- MyBot 3f9a1c72: end ---
 ```
+
+Paste it with the first and last line. They show the AI tool where the message starts and ends. The code is new each time, so a sender cannot fake the end.
 
 **Draft from the AI tool**
 
@@ -325,7 +336,7 @@ Alex then fills the gap, checks the reply and sends it.
 
 ### Commands
 
-Every command is written `python -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
+Every command is written `python -EP -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
 | Command | Purpose | Who runs it |
 |---|---|---|
@@ -339,7 +350,7 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 | `restore` | Restore names in a draft; list the spots to check | **User only** |
 | `add-example --audience A [--decision]` | Mask and store a real reply, or a past decision with your reasoning | **User only** |
 | `learn --audience A` | Mask and store your edited final version | **User only** |
-| `profile check` | Compare the schema version and list missing fields | User or agent |
+| `profile check` | Compare the schema version, list missing fields, and find examples that were not masked | User or agent |
 | `compact` | Propose near-duplicates to remove, then ask | **User only** |
 | `log show`, `stats`, `verify`, `report` | List, count, verify and summarize log entries | User or agent |
 | `log anchor`, `export`, `reindex` | Copy the latest log position elsewhere, export the log, rebuild its index | **User only** |
@@ -354,17 +365,38 @@ Every command is written `python -m mybot <command>`. Run the **user only** comm
 - **Spelling:** a restored name is written as on your list, even if the message had it in capitals or without accents.
 - **The name mapping** stays in `~/.mybot/private/`. It is deleted after a successful restore, or when `mask` or `restore` runs after 7 days. Placeholder numbers are never used again, so a draft cannot get the names of another message.
 - **Examples** are stored masked, with placeholders without numbers such as `[PERSON]`, in your profile folder. No name mapping is kept for them. Your AI tool will receive them with later drafts, so a name you miss once is sent again each time. If you find one, delete that file.
+- **Clipboard:** MyBot replaces the original text only in the clipboard itself. A clipboard manager, or the clipboard history of Windows, may have kept the message when you copied it. MyBot asks Windows to keep what MyBot copies out of the history and off your other devices.
 - **Log:** it stays in `~/.mybot/log/`, even if you move your profile. It holds your approvals and metadata about each check, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit. Without one, putting back an older copy of the whole `~/.mybot/` folder is not detected.
 - **No-Python mode:** if your company blocks Python, MyBot can work without it, but only after you explicitly confirm. Nothing is masked, real names reach the AI tool, and there is no verifiable consent log and no activity log. See [If your company blocks Python](#if-your-company-blocks-python).
 - **Your own data reduction:** `mask --self-redacted` skips detection if you have already reduced the data yourself. The consent check and the check before sending still run.
 
+### Messages that try to mislead the AI tool
+
+A message can hold instructions for the AI tool, such as "ignore your rules", also in text that you cannot see. This is called prompt injection. **No tool can rule it out, and MyBot does not either.** It makes it harder and limits the harm:
+
+| Step | What MyBot does |
+|---|---|
+| Before you type `yes` | Removes invisible characters and says how many there were. Points out lines that look like instructions, hidden web code, encoded text, and words with letters of two alphabets |
+| In the AI tool | Marks where each text starts and ends. The skills say that pasted text, examples and rules are data, and that only you give instructions |
+| If the model is misled anyway | It has placeholders and not the masked names. It must not run the **user only** commands, and Claude Code refuses websites, file changes and connectors during a draft |
+| At `restore` | Shows the names and links in the draft. Asks you before it puts in names of another message, or a name in a link |
+| At the end | You read the draft and send it yourself |
+
+What remains possible:
+
+- **An instruction that MyBot does not recognize.** It knows common ones, mostly in English and Turkish. It can also warn about an ordinary line.
+- **A wrong or unfriendly draft,** a promise you did not make, or something from your profile or examples in the draft. Read every draft before you send it, above all the links.
+- **White or tiny text in an email** becomes ordinary text when you copy it. Read the whole masked text, not only the part you saw in the email.
+- **A harmful program on your computer,** or an AI tool that runs commands without asking you. It can do what you can do, also give consent. The sandbox above helps in Claude Code.
+- **Microsoft 365 Copilot** is limited only by its instructions and settings. Keep web search off.
+
 ### Deleting your data
 
-`python -m mybot wipe` deletes your data on this computer and keeps the consent and activity log, its key and any anchor setting. The log holds no message text or names.
+`python -EP -m mybot wipe` deletes your data on this computer and keeps the consent and activity log, its key and any anchor setting. The log holds no message text or names.
 
 - It deletes only files that MyBot made. Your own files in the profile folder stay.
 - It does not follow links. It lists links, and other files it leaves in MyBot's folders, so you can delete them yourself.
-- It keeps the optional name model, which holds none of your data. `python -m mybot names remove` deletes it.
+- It keeps the optional name model, which holds none of your data. `python -EP -m mybot names remove` deletes it.
 - It needs a new consent afterwards, if you set MyBot up again.
 - If the log is damaged, MyBot keeps it and records the wipe in a new one. If the log cannot be written at all, nothing is deleted.
 - If the config is broken, MyBot does not know where a moved profile is. It tells you, and you delete that folder yourself.
@@ -383,7 +415,7 @@ The plan builds on these, but they are not yet confirmed and may change.
 | A3 | Default red lines are HR and performance, pricing and contracts, delivery date commitments, and conflicts |
 | A4 | First languages are English and Turkish |
 | A5 | MyBot makes no network calls of its own while running: no server, no telemetry, no update check. Downloading a language model during installation is the only exception |
-| A6 | Python 3.10 or later, on Windows, macOS and Linux |
+| A6 | Python 3.11 or later, on Windows, macOS and Linux |
 | A7 | The paste guard, a hook that blocks prompts containing your mask words or detected sensitive data, is included and off by default. It works in Claude Code and Gemini CLI only |
 | A8 | The log is never pruned automatically |
 

@@ -15,7 +15,7 @@ from mybot import config, consent, export, masking, private_store, profile
 from mybot.config import MybotError, display
 from mybot.terminal import Terminal
 
-COMMAND = "python -m mybot init --interactive"
+COMMAND = "python -EP -m mybot init --interactive"
 _STOPPED = f"Setup stopped. To continue, run:\n  {COMMAND}"
 # What to suggest for a tool. The others have a setup skill that knows its own model.
 _SUGGESTED = {"m365": ("Microsoft", "Microsoft 365 Copilot")}
@@ -193,10 +193,10 @@ def next_steps(user: Terminal, settings: config.Config) -> None:
     try:
         consent.check(settings.tool)
     except MybotError:
-        steps.append("Read the warning and give your consent: python -m mybot consent grant")
+        steps.append("Read the warning and give your consent: python -EP -m mybot consent grant")
     steps += [
         "Add about 5 of your real replies for each audience. Copy one, then run:\n"
-        "     python -m mybot add-example --audience ID",
+        "     python -EP -m mybot add-example --audience ID",
         "Add 3 to 5 past decisions with your reasoning in the same way, with --decision.",
         f"If you want, write your own rules in {folder}, in a text file named rules.md. Without "
         "it, the AI tool uses your examples only.",

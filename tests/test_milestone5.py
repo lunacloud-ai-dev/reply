@@ -161,7 +161,7 @@ class SkillTextTest(unittest.TestCase):
             "must not type real names",
             "Never continue without masking",
             "Never suggest `pip install mybot`",
-            "python -m mybot profile check",
+            "python -EP -m mybot profile check",
             "--decision",
         ):
             self.assertIn(part, SETUP)
@@ -299,7 +299,7 @@ class FirstDraftTest(unittest.TestCase):
     def agent(self, *args: str) -> tuple[int, str]:
         """Run a command as an AI tool does: its output is captured."""
         result = subprocess.run(
-            [sys.executable, "-m", "mybot", *args],
+            [sys.executable, "-EP", "-m", "mybot", *args],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             encoding="utf-8",
@@ -314,7 +314,7 @@ class FirstDraftTest(unittest.TestCase):
 
         pid, screen = pty.fork()
         if pid == 0:
-            os.execve(sys.executable, [sys.executable, "-m", "mybot", *args], self.env)
+            os.execve(sys.executable, [sys.executable, "-EP", "-m", "mybot", *args], self.env)
         seen = b""
         with contextlib.suppress(OSError):  # Linux reports the end of the terminal this way.
             while chunk := os.read(screen, 4096):
@@ -387,7 +387,11 @@ class FirstDraftTest(unittest.TestCase):
         masked = self.board.read_text(encoding="utf-8")
         for name in ("Işık", "Blorvane", "Priya"):
             self.assertNotIn(name, masked)
-        found = re.fullmatch(r"(PERSON_\d), is (CUSTOMER_\d) ready\?\n(PERSON_\d)", masked)
+        found = re.fullmatch(
+            r"--- MyBot \w{8}: text 1 of 1, email ---\n"
+            r"(PERSON_\d), is (CUSTOMER_\d) ready\?\n(PERSON_\d)\n--- MyBot \w{8}: end ---",
+            masked,
+        )
         assert found is not None, masked
         me, customer, sender = found.groups()
 
@@ -429,7 +433,7 @@ class EvaluationTest(unittest.TestCase):
                 env, folder = drafts.prepare(Path(temp).resolve())
             for args in (["consent", "check", "--tool", "claude-code"], ["profile", "check"]):
                 result = subprocess.run(
-                    ["python", "-m", "mybot", *args],
+                    ["python", "-EP", "-m", "mybot", *args],
                     capture_output=True,
                     encoding="utf-8",
                     env=env,

@@ -7,6 +7,10 @@
     "/\\.mybot\\W+private/": {
       "approve": false,
       "matchCommandLine": true
+    },
+    "/\\b(from|import)\\s+mybot\\b/": {
+      "approve": false,
+      "matchCommandLine": true
     }
   }
 }

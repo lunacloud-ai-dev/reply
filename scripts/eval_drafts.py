@@ -33,8 +33,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from mybot import activity, cli, consent, masking, private_store
-from mybot.review import joined
+from mybot import activity, cli, consent, masking, private_store, terminal
+from mybot.review import framed
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -76,7 +76,8 @@ def masked_text(fixture: dict[str, Any], words: Sequence[masking.Word]) -> str:
             return numbers
 
         texts = masking.mask(texts, words, allocate, {}, masking.RuleNames()).texts
-    text: str = joined(texts)
+    sources = ["email", *["document"] * len(fixture["documents"])]
+    text: str = framed(list(zip(sources, texts, strict=True)), "0a1b2c3d")
     return text
 
 
@@ -141,6 +142,8 @@ def prepare(folder: Path) -> tuple[dict[str, str], Path]:
     (folder / "work").mkdir()
     shutil.copytree(FIXTURES / "profile", profile)
     with mock.patch.dict(os.environ, {"HOME": str(home)}):
+        for name in terminal.AGENT_VARIABLES:  # Set if an AI tool runs this script.
+            os.environ.pop(name, None)
         init = ["init", "--tool", "claude-code", "--provider", "Anthropic", "--model", "Evaluation"]
         if cli.main([*init, "--profile", str(profile)]):
             raise SystemExit("MyBot could not be set up.")
