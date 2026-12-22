@@ -85,7 +85,7 @@ def _parser() -> argparse.ArgumentParser:
         description="Drafts replies in your own style. You review and send every message.",
         allow_abbrev=False,
     )
-    parser.add_argument("--version", action="version", version=f"mybot {__version__}")
+    parser.add_argument("--version", action="version", version=f"MyBot {__version__}")
     commands = parser.add_subparsers(title="commands", required=True, metavar="COMMAND")
 
     init = commands.add_parser(
@@ -127,8 +127,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         result: int = args.run(args)
         return result
     except MybotError as exc:
-        print(f"mybot: {exc}", file=sys.stderr)
+        print(f"MyBot: {exc}", file=sys.stderr)
     except OSError as exc:
         where = f" {display(Path(exc.filename))}" if isinstance(exc.filename, str) else ""
-        print(f"mybot: cannot use{where}: {exc.strerror or 'unknown error'}", file=sys.stderr)
+        print(f"MyBot: cannot use{where}: {exc.strerror or 'unknown error'}", file=sys.stderr)
     return 1

@@ -52,7 +52,7 @@ def create_profile(folder: Path) -> None:
     if folder.exists() and any(folder.iterdir()):
         raise MybotError(
             f"{display(folder)} already holds other files and no profile.json. "
-            "Choose an empty folder, a new one, or one that holds a mybot profile."
+            "Choose an empty folder, a new one, or one that holds a MyBot profile."
         )
     (folder / "examples").mkdir(parents=True, exist_ok=True)
     write_json(profile_file(folder), new_profile())
@@ -64,7 +64,7 @@ def load_profile(folder: Path) -> dict[str, Any]:
         return read_json_object(path)
     except (FileNotFoundError, NotADirectoryError) as exc:
         raise MybotError(
-            f"There is no mybot profile in {display(folder)}. If you moved it, run:\n"
+            f"There is no MyBot profile in {display(folder)}. If you moved it, run:\n"
             "  python -m mybot init --profile NEW_FOLDER"
         ) from exc
 
@@ -81,8 +81,8 @@ def check_profile(data: dict[str, Any]) -> tuple[list[str], list[str]]:
     assert isinstance(version, int)
     if version > SCHEMA_VERSION:
         raise MybotError(
-            f"This profile uses schema version {version}, but this mybot supports version "
-            f"{SCHEMA_VERSION}. Update mybot. Your profile has not been changed."
+            f"This profile uses schema version {version}, but this MyBot supports version "
+            f"{SCHEMA_VERSION}. Update MyBot. Your profile has not been changed."
         )
 
     missing: list[str] = []

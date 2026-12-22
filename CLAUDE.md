@@ -2,7 +2,7 @@
 
 Guidance for Claude Code when working in this repository.
 
-mybot drafts email and Teams replies in each user's own style. The user reviews and sends every message. It is mostly prompts (skills), with a small Python layer for masking, consent and logging.
+MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own style. The user reviews and sends every message. It is mostly prompts (skills), with a small Python layer for masking, consent and logging.
 
 **Full specification: [private_docs/build-spec.md](private_docs/build-spec.md).** Read it before the first change in a session. If it conflicts with this file, stop and ask.
 
@@ -28,7 +28,7 @@ mybot drafts email and Teams replies in each user's own style. The user reviews 
 5. Never describe masking as complete or guaranteed. It is a helper.
 6. No network calls at run time. No telemetry, server or update check.
 7. Updates never change or delete user data.
-8. mybot never sends a message.
+8. MyBot never sends a message.
 
 ## When working in this repository
 
@@ -46,6 +46,7 @@ mybot drafts email and Teams replies in each user's own style. The user reviews 
 - `src/mybot/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
 - Skills have one source copy in `skills/`. Generate the wrappers; never edit them by hand.
 - Check the vendor's current documentation before writing or changing a wrapper.
+- Write the product name as "MyBot" in text and messages. Names a computer uses stay lowercase: `python -m mybot`, `lunacloud-mybot`, `~/.mybot`, the repository and the skill names.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
 
 ## Commands

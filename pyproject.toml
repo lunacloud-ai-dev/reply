@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 # The import name and the command stay `python -m mybot`.
 name = "lunacloud-mybot"
 dynamic = ["version"]
-description = "Drafts email and Teams replies in your own style. You review and send every message."
+description = "Drafts replies to email and chat messages (e.g., Teams) in your own style. You review and send every message."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
