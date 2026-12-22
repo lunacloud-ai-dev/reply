@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mybot import cli
+from mybot import cli, terminal
 
 SETUP = ["init", "--tool", "claude-code", "--provider", "Anthropic", "--model", "Example 1"]
 
@@ -33,6 +33,8 @@ class HomeTest(unittest.TestCase):
         patch = mock.patch.dict(os.environ, {"HOME": str(self.home), "USERPROFILE": str(self.home)})
         patch.start()
         self.addCleanup(patch.stop)
+        for name in terminal.AGENT_VARIABLES:  # Set if an AI tool runs these tests.
+            os.environ.pop(name, None)
         self.root = self.home / ".mybot"
         self.config = self.root / "config.json"
         self.profile = self.root / "profile"

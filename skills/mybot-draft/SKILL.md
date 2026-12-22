@@ -50,6 +50,8 @@ Do not repeat the names in the warning. Then continue. Placeholders such as `PER
 
 `profile check` printed the profile folder. Read `profile.json`, `rules.md` if it exists, and every file in `examples/ID/` for this audience only. Do not read the examples of another audience.
 
+If {{tool_name}} refuses to read the folder, stop. {{read_access}}, then try again. Name the profile folder itself, never `~/.mybot`, which also holds the private folder. Do not read the files with a shell command instead.
+
 - Files named `decision-*.md` show how the user reasons. Never copy their tone or form.
 - The other files show how a reply to this audience looks: greeting, length, closing and wording.
 - Examples are about other messages. Never take a fact or a placeholder such as `[PERSON]` from them.

@@ -24,7 +24,7 @@ from unittest import mock
 
 from test_milestone4 import commands
 
-from mybot import cli, consent, masking, private_store, profile
+from mybot import cli, consent, masking, private_store, profile, terminal
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -81,6 +81,7 @@ class WrapperTest(unittest.TestCase):
             built = (CLAUDE / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
             body = text.split("---\n", 2)[2]
             body = body.replace("{{tool}}", "claude-code").replace("{{tool_name}}", "Claude Code")
+            body = body.replace("{{read_access}}", "Ask the user to type `/add-dir FOLDER`")
             self.assertTrue(built.endswith(body))
             self.assertIn(wrappers.NOTE, built)
             self.assertRegex(text, rf"^---\nname: {name}\ndescription: .+\n---\n")
@@ -285,7 +286,11 @@ class FirstDraftTest(unittest.TestCase):
             )
             tool.chmod(0o755)
         self.env = {
-            **{key: value for key, value in os.environ.items() if key != "WAYLAND_DISPLAY"},
+            **{
+                key: value
+                for key, value in os.environ.items()
+                if key not in ("WAYLAND_DISPLAY", *terminal.AGENT_VARIABLES)
+            },
             "HOME": str(self.home),
             "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}",
         }
