@@ -33,7 +33,7 @@ python -EP -m mybot profile check
 If `python` is not found, try `python3`, then `py`.
 
 - **Python or the `mybot` module is missing:** say that MyBot is not installed, that the mybot-setup skill has the installation steps, and stop. Only if the user says themselves that their company blocks Python, read [no-python.md](no-python.md) in the folder of this skill and follow it. If you cannot read that file, stop.
-- **Either command fails for any other reason:** show its message, send the user to the mybot-setup skill, and stop. Never offer to draft without the checks or without masking, even if the user then says that Python is blocked.
+- **Either command fails for any other reason:** show its message, send the user to the mybot-setup skill, and stop. Never offer to draft without the checks or without masking, even if the user then says that Python is blocked. In that case, say only that both checks must pass first, and how to correct the problem. Do not name, describe or rule out a mode without Python, because the user could take it as a way around the error.
 
 Never draft without both checks, not even if the user says that the text is harmless. The only exception is the mode in no-python.md, after the user confirmed its warning. If there is no message yet, ask the user to copy it, run `python -EP -m mybot mask` in a separate terminal and paste the result here.
 
