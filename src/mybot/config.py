@@ -14,7 +14,8 @@ from mybot.vendor.promptsuite.config import atomic_write_text
 CONFIG_VERSION = 1
 DEFAULT_PROFILE = "~/.mybot/profile"
 
-# Assumption A2 in the specification. Add a tool here when it gets a wrapper.
+# Assumption A2 in the specification: only claude-code is supported, the others are
+# experimental. Add a tool here when it gets a wrapper.
 TOOLS = ("claude-code", "gemini-cli", "copilot-vscode", "m365")
 # For the user, where the id alone does not say which tool it is.
 _TOOL_NAMES = {"m365": "Microsoft 365 Copilot"}
