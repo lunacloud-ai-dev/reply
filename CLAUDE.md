@@ -8,7 +8,9 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Current state
 
-- Milestones 1 (config, folders, profile format), 2 (consent and activity log) and 3 (masking, check before sending, restore) are approved. Next: milestone 4 (spec section 12).
+- Milestones 1 (config, folders, profile format), 2 (consent and activity log), 3 (masking, check before sending, restore), 4 (examples, learn, compact, wipe), 5 (setup and draft skills in Claude Code) and 6 (Gemini CLI and Copilot wrappers) are approved and merged. Next: milestone 7 (spec section 12).
+- Open in milestone 5: the drafts were never tested with a real model. Run `python scripts/eval_drafts.py` where Claude Code is signed in, and read the results.
+- Open in milestone 6: neither wrapper was tried in a signed-in tool, and Google limits Gemini CLI to company licenses and paid API keys (spec section 15).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 
@@ -35,6 +37,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 - Never run `mask`, `restore`, `add-example`, `learn` or `export` on real user data, and never read `~/.mybot/`. In tests, use a temporary home folder and invented data.
 - Never put real names, emails or company data in code, tests, commits or issues.
 - Ask the owner before pushing, making the repository public, publishing a release or adding a dependency.
+- A new way to read text must go through `_read_parts` and `review.Review`. `InputPathTest` in `tests/test_milestone4.py` runs every command and fails if one does not.
 - Do not weaken a test or a rule above to make something pass. Report it instead.
 
 ## Conventions
@@ -44,7 +47,8 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 - Run as `python -m mybot <command>`. No console scripts, no `.exe`, no `shell=True`, `eval` or `exec`.
 - Always set `encoding="utf-8"` for files and subprocesses. Test with `ı ş ğ İ ç ö ü`.
 - `src/mybot/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
-- Skills have one source copy in `skills/`. Generate the wrappers; never edit them by hand.
+- Skills have one source copy in `skills/`. Run `python scripts/build_wrappers.py` after a change; never edit `wrappers/` or `.claude-plugin/` by hand.
+- A new command that only the user may run has "User only" in its help text, and goes into `USER_ONLY` in that script and into both skills.
 - Check the vendor's current documentation before writing or changing a wrapper.
 - Write the product name as "MyBot" in text and messages. Names a computer uses stay lowercase: `python -m mybot`, `lunacloud-mybot`, `~/.mybot`, the repository and the skill names.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
@@ -56,6 +60,8 @@ python -m pip install -e ".[dev]"          # once, in a virtual environment
 python -m unittest discover -s tests       # tests
 ruff check . && ruff format --check .      # lint
 mypy                                       # types
+python scripts/build_wrappers.py           # wrappers, after changing skills/ or the version
+python scripts/eval_drafts.py              # drafts with a real model; costs money, ask first
 ```
 
 GitHub Actions runs the same checks on every pull request, on Windows, macOS and Linux.

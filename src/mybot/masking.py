@@ -394,6 +394,7 @@ _LABELS = "|".join(
 )
 # Also accepts what AI tools and Markdown make of a placeholder: "Person_1" and "PERSON\_1".
 _PLACEHOLDER = re.compile(rf"(?<![^\W_])(?:{_LABELS})\\?_\d{{1,9}}(?!\d)", re.IGNORECASE)
+_TOKEN = re.compile(rf"(?i:{_PLACEHOLDER.pattern})|\[(?:{'|'.join(MASK_LABELS)})\]|.", re.DOTALL)
 _AFTER = re.compile(rf"([{_QUOTES}]?)([^\W\d_]+)")
 
 
@@ -561,3 +562,25 @@ def restore(text: str, names: dict[str, str]) -> Restored:
 
 def highlight(text: str, mark: Callable[[str], str]) -> str:
     return _PLACEHOLDER.sub(lambda match: mark(match[0]), text)
+
+
+def unnumbered(text: str, mark: Callable[[str], str] = str) -> str:
+    """Turn PERSON_1 into [PERSON], for stored examples. `mark` can highlight each one."""
+    return _PLACEHOLDER.sub(lambda match: mark(f"[{_standard(match[0]).rpartition('_')[0]}]"), text)
+
+
+def replace_unnumbered(text: str, old: str, new: str) -> str:
+    """Replace `old`, typed as `unnumbered` shows it, in a text that still has the numbers."""
+    tokens = [match[0] for match in _TOKEN.finditer(text)]
+    shown = [unnumbered(token) for token in tokens]
+    wanted = [match[0] for match in _TOKEN.finditer(old)]
+    result = []
+    position = 0
+    while position < len(tokens):
+        if shown[position : position + len(wanted)] == wanted:
+            result.append(new)
+            position += len(wanted)
+        else:
+            result.append(tokens[position])
+            position += 1
+    return "".join(result)

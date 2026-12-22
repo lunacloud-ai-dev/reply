@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from home import without_random
 from test_milestone2 import LogTest
 
 from mybot import activity, masking, private_store, terminal
@@ -366,10 +367,10 @@ class MaskCommandTest(CommandTest):
         self.assertEqual((entry["reduction"], entry["source"]), ("automatic", "email"))
         for file in (self.root / "log").rglob("*"):
             if file.is_file():
-                data = file.read_bytes()
+                data = without_random(file.read_bytes().decode("utf-8", "replace"))
                 for item in (*SECRET_TEXT, "asked about", "haber yok"):
-                    self.assertNotIn(item.encode(), data)
-                    self.assertNotIn(json.dumps(item)[1:-1].encode(), data)
+                    self.assertNotIn(item, data)
+                    self.assertNotIn(json.dumps(item)[1:-1], data)
 
     def test_nothing_is_copied_if_the_log_fails(self) -> None:
         with mock.patch.object(activity, "append", side_effect=OSError(28, "No space left")):

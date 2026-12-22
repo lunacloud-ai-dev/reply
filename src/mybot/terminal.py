@@ -10,6 +10,14 @@ from typing import TextIO
 
 from mybot.config import MybotError
 
+# AI tools set these for the commands they run. Gemini CLI and VS Code run commands in a real
+# terminal, so a check for captured output does not notice them.
+AGENT_VARIABLES = ("AI_AGENT", "CLAUDECODE", "GEMINI_CLI", "COPILOT_CLI", "COPILOT_AGENT")
+
+
+def run_by_agent() -> bool:
+    return any(os.environ.get(name) for name in AGENT_VARIABLES)
+
 
 class Terminal:
     """Shows text on stdout and reads answers from the keyboard, never from a pipe."""
@@ -43,14 +51,14 @@ class Terminal:
 def open_terminal() -> Iterator[Terminal]:
     """Refuse to go on unless a person can read the output and type the answer.
 
-    An AI tool captures the output, so it gets no further than this. When text is piped in, the
-    answers still come from the keyboard.
+    An AI tool captures the output or sets a variable, so it gets no further than this. When text
+    is piped in, the answers still come from the keyboard.
     """
-    if not (sys.stdout and sys.stdout.isatty()):
+    if run_by_agent() or not (sys.stdout and sys.stdout.isatty()):
         raise MybotError(
-            "This shows real names and needs your answer, so run it in your own terminal and not "
-            "through an AI tool. Do not redirect its output. On Windows, use PowerShell or "
-            "Windows Terminal instead of Git Bash."
+            "This can show real names or needs your answer, so run it in your own terminal and not "
+            "through an AI tool, also not in a terminal that an AI tool opened. Do not redirect "
+            "its output. On Windows, use PowerShell or Windows Terminal instead of Git Bash."
         )
     if sys.stdin and sys.stdin.isatty():
         yield Terminal(sys.stdin)

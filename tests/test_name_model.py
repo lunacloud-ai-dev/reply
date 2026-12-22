@@ -172,6 +172,16 @@ class ModelTest(CommandTest):
         self.assertNotIn("proxy.x", out)
         self.assertTrue(self.model.exists())
 
+    def test_wipe_keeps_the_model_and_says_so(self) -> None:
+        self.install()
+        code, out = self.run_with(["wipe"], "wipe")
+        self.assertEqual(code, 0, out)
+        self.assertIn("names remove", out)
+        self.assertNotIn("Not everything is deleted", out)
+        self.assertTrue((self.model / "model.onnx").exists())
+        self.assertEqual(self.run_cli("names", "remove")[0], 0)
+        self.assertFalse(self.model.exists())
+
     def test_mask_never_uses_the_network(self) -> None:
         self.install()
         with mock.patch("socket.socket", side_effect=AssertionError("network used")):

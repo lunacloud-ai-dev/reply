@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(*mybot mask*)",
+      "Bash(*mybot restore*)",
+      "Bash(*mybot add-example*)",
+      "Bash(*mybot learn*)",
+      "Bash(*mybot compact*)",
+      "Bash(*mybot wipe*)",
+      "Bash(*mybot export*)",
+      "Bash(*mybot consent grant*)",
+      "Bash(*mybot consent revoke*)",
+      "Bash(*mybot log anchor*)",
+      "Bash(*mybot log export*)",
+      "Bash(*mybot log reindex*)",
+      "PowerShell(*mybot mask*)",
+      "PowerShell(*mybot restore*)",
+      "PowerShell(*mybot add-example*)",
+      "PowerShell(*mybot learn*)",
+      "PowerShell(*mybot compact*)",
+      "PowerShell(*mybot wipe*)",
+      "PowerShell(*mybot export*)",
+      "PowerShell(*mybot consent grant*)",
+      "PowerShell(*mybot consent revoke*)",
+      "PowerShell(*mybot log anchor*)",
+      "PowerShell(*mybot log export*)",
+      "PowerShell(*mybot log reindex*)",
+      "Bash(*.mybot/private*)",
+      "PowerShell(*.mybot\\private*)",
+      "PowerShell(*.mybot/private*)",
+      "Read(~/.mybot/private/**)",
+      "Edit(~/.mybot/private/**)"
+    ]
+  }
+}
