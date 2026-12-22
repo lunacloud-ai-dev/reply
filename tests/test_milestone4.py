@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from home import without_random
 from test_milestone2 import CHECK
 from test_milestone3 import ENGLISH, SECRET_TEXT, TURKISH, CommandTest
 
@@ -288,8 +289,9 @@ class InputPathTest(ExampleTest):
         for path in self.home.rglob("*"):
             # The word list and the mappings are the places where names belong.
             if path.is_file() and not {"note.txt", "mask-words.json", "mappings"} & {*path.parts}:
-                parts.append(str(path) + path.read_text(encoding="utf-8", errors="replace"))
-        return "\n".join(parts)
+                name = str(path.relative_to(self.home))
+                parts.append(name + path.read_text(encoding="utf-8", errors="replace"))
+        return without_random("\n".join(parts))
 
     def test_every_command_masks_its_input_or_stops(self) -> None:
         """Runs every command there is, also ones added later, with text in every input."""
@@ -342,7 +344,7 @@ class InputPathTest(ExampleTest):
                             self.assertEqual(read, masked, "all text that is read is masked")
                             for item in SECRET_TEXT:
                                 self.assertNotIn(item, written)
-                                self.assertNotIn(item, out)
+                                self.assertNotIn(item, without_random(out))
                         if read and name[0] not in NOT_MASKED:
                             masked_commands.add(name[0])
                             self.assertEqual(code, 1 if fails else 0, out)
