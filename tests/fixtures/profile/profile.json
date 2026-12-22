@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "languages": [
+    "en",
+    "tr"
+  ],
+  "audiences": [
+    {
+      "id": "boss",
+      "label": "My manager",
+      "tone": "short, formal, conclusion first"
+    },
+    {
+      "id": "colleague",
+      "label": "People in my team",
+      "tone": "friendly, practical, short"
+    },
+    {
+      "id": "customer",
+      "label": "Customers",
+      "tone": "polite, complete, no jargon"
+    },
+    {
+      "id": "friend",
+      "label": "Friends",
+      "tone": "casual, playful, no greeting formula"
+    }
+  ],
+  "first_move": "Say what is already known, then name the one thing that is still open",
+  "red_lines": [
+    "hr",
+    "pricing",
+    "delivery_dates",
+    "conflicts"
+  ],
+  "data_sources": [
+    "email",
+    "teams",
+    "document"
+  ]
+}

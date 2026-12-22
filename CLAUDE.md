@@ -8,7 +8,8 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 ## Current state
 
-- Milestones 1 (config, folders, profile format), 2 (consent and activity log) and 3 (masking, check before sending, restore) are approved and merged. Milestone 4 (examples, learn, compact, wipe) is built and waiting for review. Next, after approval: milestone 5 (spec section 12).
+- Milestones 1 (config, folders, profile format), 2 (consent and activity log) and 3 (masking, check before sending, restore) are approved and merged. Milestones 4 (examples, learn, compact, wipe) and 5 (setup and draft skills in Claude Code) are built and waiting for review. Next, after approval: milestone 6 (spec section 12).
+- Open in milestone 5: the drafts were never tested with a real model. Run `python scripts/eval_drafts.py` where Claude Code is signed in, and read the results.
 - Still open from milestone 3: which language model finds Turkish names (spec section 15).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
@@ -46,7 +47,8 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 - Run as `python -m mybot <command>`. No console scripts, no `.exe`, no `shell=True`, `eval` or `exec`.
 - Always set `encoding="utf-8"` for files and subprocesses. Test with `ı ş ğ İ ç ö ü`.
 - `src/mybot/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
-- Skills have one source copy in `skills/`. Generate the wrappers; never edit them by hand.
+- Skills have one source copy in `skills/`. Run `python scripts/build_wrappers.py` after a change; never edit `wrappers/` or `.claude-plugin/` by hand.
+- A new command that only the user may run has "User only" in its help text, and goes into `USER_ONLY` in that script and into both skills.
 - Check the vendor's current documentation before writing or changing a wrapper.
 - Write the product name as "MyBot" in text and messages. Names a computer uses stay lowercase: `python -m mybot`, `lunacloud-mybot`, `~/.mybot`, the repository and the skill names.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
@@ -58,6 +60,8 @@ python -m pip install -e ".[dev]"          # once, in a virtual environment
 python -m unittest discover -s tests       # tests
 ruff check . && ruff format --check .      # lint
 mypy                                       # types
+python scripts/build_wrappers.py           # wrappers, after changing skills/ or the version
+python scripts/eval_drafts.py              # drafts with a real model; costs money, ask first
 ```
 
 GitHub Actions runs the same checks on every pull request, on Windows, macOS and Linux.

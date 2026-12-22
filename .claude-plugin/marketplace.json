@@ -1,0 +1,14 @@
+{
+  "name": "lunacloud-mybot",
+  "description": "MyBot for Claude Code",
+  "owner": {
+    "name": "lunacloud"
+  },
+  "plugins": [
+    {
+      "name": "mybot",
+      "source": "./wrappers/claude",
+      "description": "Drafts replies to email and chat messages (e.g., Teams) in your own style. You review and send every message."
+    }
+  ]
+}

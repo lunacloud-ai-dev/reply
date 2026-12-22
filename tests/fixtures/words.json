@@ -1,0 +1,22 @@
+{
+  "mask_words_version": 1,
+  "PERSON": [
+    "Priya",
+    "Sam",
+    "Mert",
+    "Ayşe Yılmaz",
+    "Çağrı",
+    "Işık",
+    "Gökçe",
+    "Tarkan"
+  ],
+  "ORGANIZATION": [],
+  "CUSTOMER": [
+    "Blorvane",
+    "Quibbly"
+  ],
+  "PROJECT": [
+    "Kestrel"
+  ],
+  "exact": []
+}
