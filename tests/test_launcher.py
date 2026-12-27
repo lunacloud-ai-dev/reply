@@ -1,4 +1,4 @@
-"""The command `luna-app-reply` must be as safe as `python -EP -m mybot`. Invented data only."""
+"""The command `luna-app-reply` must be as safe as the long form. Invented data only."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from unittest import mock
 
 from home import SETUP, HomeTest
 
-from mybot import cli, consent, launcher
+from luna_app_reply import cli, consent, launcher
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -61,7 +61,7 @@ class LauncherTest(HomeTest):
         project, proof = self.home / "project", self.home / "proof"
         (project / "encodings").mkdir(parents=True)
         plant = f"open({str(proof)!r}, 'w').close()\n"
-        for name in ("mybot", "argparse", "json", "sitecustomize", "encodings/__init__"):
+        for name in ("luna_app_reply", "argparse", "json", "sitecustomize", "encodings/__init__"):
             (project / f"{name}.py").write_text(plant, encoding="utf-8")
         attack = {"cwd": str(project), "PYTHONPATH": str(project)}
         for extra in ({}, {"PYTHONSTARTUP": str(project / "json.py")}, {"PYTHONINSPECT": ""}):
@@ -71,7 +71,9 @@ class LauncherTest(HomeTest):
         # The same files do run without -E, as in the launcher that pip would make.
         shutil.rmtree(project / "encodings")
         env = {**os.environ, "PYTHONPATH": str(project)}
-        subprocess.run([sys.executable, "-c", "import mybot"], cwd=self.home, env=env, check=False)
+        subprocess.run(
+            [sys.executable, "-c", "import luna_app_reply"], cwd=self.home, env=env, check=False
+        )
         self.assertTrue(proof.exists(), "the attack works without -EP")
 
     def test_arguments_arrive_as_they_are(self) -> None:
@@ -93,7 +95,7 @@ class LauncherTest(HomeTest):
 
     def test_the_user_is_told_if_the_terminal_does_not_find_it(self) -> None:
         with mock.patch.dict(os.environ, {"PATH": str(self.home)}):
-            self.assertIn("python -EP -m mybot", self.run_cli("command", "install")[1])
+            self.assertIn("python -EP -m luna_app_reply", self.run_cli("command", "install")[1])
         with mock.patch.dict(os.environ, {"PATH": str(self.scripts)}):
             self.assertNotIn("Note", self.run_cli("command", "install")[1])
             other = self.home / launcher.path().name
@@ -106,7 +108,7 @@ class LauncherTest(HomeTest):
         with mock.patch.dict(sys.modules, {"pip._vendor.distlib.scripts": None}):
             code, out = self.run_cli("command", "install")
         self.assertEqual(code, 1)
-        self.assertIn("python -EP -m mybot", out)
+        self.assertIn("python -EP -m luna_app_reply", out)
         self.assertFalse(launcher.path().exists())
 
 
@@ -122,7 +124,9 @@ class PlaceTest(unittest.TestCase):
             mock.patch.object(sys, "base_prefix", sys.prefix),
             mock.patch.object(launcher.site, "ENABLE_USER_SITE", True),
             mock.patch.object(launcher.site, "getusersitepackages", return_value=str(ROOT / "src")),
-            mock.patch.object(launcher, "__file__", str(ROOT / "src" / "mybot" / "launcher.py")),
+            mock.patch.object(
+                launcher, "__file__", str(ROOT / "src" / "luna_app_reply" / "launcher.py")
+            ),
             mock.patch.object(launcher.sysconfig, "get_path", return_value=folder) as get_path,
         ):
             self.assertEqual(launcher.path().parent, Path(folder))
@@ -138,7 +142,7 @@ class PlaceTest(unittest.TestCase):
 
 class RenameTest(HomeTest):
     def test_a_consent_from_before_the_new_name_stays_valid(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         terms = consent.current_terms()
         terms["warning_text"] = terms["warning_text"].replace("Reply", "MyBot")
         self.assertIn("MyBot will send", terms["warning_text"])

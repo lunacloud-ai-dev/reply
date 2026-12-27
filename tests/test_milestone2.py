@@ -20,9 +20,9 @@ from unittest import mock
 
 from home import HomeTest
 
-from mybot import activity, cli, consent, logview
-from mybot.config import MybotError
-from mybot.vendor.promptsuite import ledger
+from luna_app_reply import activity, cli, consent, logview
+from luna_app_reply.config import ReplyError
+from luna_app_reply.vendor.promptsuite import ledger
 
 GRANT = ("consent", "grant")
 CHECK = ("consent", "check", "--tool", "claude-code")
@@ -43,7 +43,7 @@ DATA_CHECK: dict[str, Any] = {
 class LogTest(HomeTest):
     def setUp(self) -> None:
         super().setUp()
-        self.setup_mybot()
+        self.setup_reply()
         self.keys = self.root / "private" / "log" / "keys.json"
         self.head = self.root / "private" / "log" / "head-1.json"
         self.segment = self.root / "log" / "1" / "seg-000001.jsonl"
@@ -114,7 +114,7 @@ class ConsentTest(LogTest):
     def test_piped_answers_are_refused(self) -> None:
         for command in ("grant", "revoke"):
             result = subprocess.run(
-                [sys.executable, "-EP", "-m", "mybot", "consent", command],
+                [sys.executable, "-EP", "-m", "luna_app_reply", "consent", command],
                 input="yes\n",
                 capture_output=True,
                 encoding="utf-8",
@@ -379,7 +379,7 @@ class WriteTest(LogTest):
 
     def test_processes_write_at_the_same_time(self) -> None:
         code = (
-            "import sys, json; from mybot import activity; p = json.loads(sys.argv[1])\n"
+            "import sys, json; from luna_app_reply import activity; p = json.loads(sys.argv[1])\n"
             "for _ in range(25): activity.append('data_check', p)"
         )
         args = [sys.executable, "-c", code, json.dumps(DATA_CHECK)]
@@ -407,7 +407,7 @@ class WriteTest(LogTest):
         try:
             with (
                 mock.patch.object(activity, "LOCK_TIMEOUT_S", 0.1),
-                self.assertRaisesRegex(MybotError, "Nothing was logged"),
+                self.assertRaisesRegex(ReplyError, "Nothing was logged"),
             ):
                 activity.append("data_check", DATA_CHECK)
         finally:
@@ -418,7 +418,7 @@ class WriteTest(LogTest):
         self.add(2)
         before = self.segment.read_bytes()
         full = OSError(28, "No space left")
-        for target in ("os.fsync", "mybot.config.write_json"):
+        for target in ("os.fsync", "luna_app_reply.config.write_json"):
             with self.subTest(target=target):
                 with mock.patch(target, side_effect=full), self.assertRaises(OSError):
                     self.add()

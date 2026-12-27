@@ -2,7 +2,7 @@
 
 Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-Its first name was MyBot. The repository, the Python package, the skills and your data folder `~/.mybot` still have `mybot` in their names. In this text, "Reply" with a capital letter is the tool.
+Its first name was MyBot. The repository, your data folder `~/.mybot` and the file you export from it still have `mybot` in their names. In this text, "Reply" with a capital letter is the tool.
 
 **Status:** Early development. Reply supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are **experimental**: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only ([results](#what-was-tried)). Nobody has used Reply for real messages yet, so it is not ready for real work.
 
@@ -24,17 +24,17 @@ Reply never sends messages. Version 1 has no Outlook or Teams connector; you cop
 
 There is no release yet. To try Reply, you need Python 3.11 or later and a copy of this repository. Run these in your own terminal, in the folder of that copy.
 
-1. Install the Python package:
+1. Install the Python package. If you tried this tool when it was MyBot, first run `python -m pip uninstall lunacloud-mybot`, and uninstall its plugin, extension or skills in your AI tool. Your data stays.
 
    ```sh
    python -m pip install .
-   python -EP -m mybot command install
+   python -EP -m luna_app_reply command install
    luna-app-reply --version
    ```
 
-   The second line makes the command `luna-app-reply` for this Python. If your terminal does not find it, the line says which folder to add to your `PATH`. Repeat it if you move to another Python or another virtual environment. Before you uninstall Reply, run `luna-app-reply command remove`, or on Windows `python -EP -m mybot command remove`.
+   The second line makes the command `luna-app-reply` for this Python. If your terminal does not find it, the line says which folder to add to your `PATH`. Repeat it if you move to another Python or another virtual environment. Before you uninstall Reply, run `luna-app-reply command remove`, or on Windows `python -EP -m luna_app_reply command remove`.
 
-   **Without that command,** for example because your company allows no new programs, write `python -EP -m mybot` in place of `luna-app-reply` everywhere. Always write `-EP`, which `luna-app-reply` does for you. Without it, Python first looks for modules in the open folder, so a file in a project you did not write could run in place of Reply. Reply does not start without it.
+   **Without that command,** for example because your company allows no new programs, write `python -EP -m luna_app_reply` in place of `luna-app-reply` everywhere. Always write `-EP`, which `luna-app-reply` does for you. Without it, Python first looks for modules in the open folder, so a file in a project you did not write could run in place of Reply. Reply does not start without it.
 
    For the exact versions that were tested, each checked by its hash, see [requirements/](requirements/README.md).
 
@@ -46,7 +46,7 @@ There is no release yet. To try Reply, you need Python 3.11 or later and a copy 
 
    ```sh
    claude plugin marketplace add ./
-   claude plugin install mybot@lunacloud-mybot
+   claude plugin install reply@lunacloud-reply
    ```
 
    Claude Code reads the plugin from this folder, so keep it.
@@ -58,29 +58,29 @@ There is no release yet. To try Reply, you need Python 3.11 or later and a copy 
    gemini extensions install .
    ```
 
-   Gemini CLI asks whether you trust this folder, and then shows what the extension adds: two skills and one policy file. Read it, then answer. Gemini CLI keeps its own copy, so after an update of Reply run `gemini extensions update mybot`. Since June 2026, Google offers Gemini CLI for Gemini Code Assist Standard or Enterprise licenses and paid API keys, [not for free or Google AI plans](https://github.com/google-gemini/gemini-cli#readme). Reply does not support its successor for those plans, Antigravity CLI.
+   Gemini CLI asks whether you trust this folder, and then shows what the extension adds: two skills and one policy file. Read it, then answer. Gemini CLI keeps its own copy, so after an update of Reply run `gemini extensions update reply`. Since June 2026, Google offers Gemini CLI for Gemini Code Assist Standard or Enterprise licenses and paid API keys, [not for free or Google AI plans](https://github.com/google-gemini/gemini-cli#readme). Reply does not support its successor for those plans, Antigravity CLI.
 
    **GitHub Copilot in VS Code (experimental):** copy the two skill folders to your personal skills folder. On macOS and Linux:
 
    ```sh
    mkdir -p ~/.copilot/skills
-   cp -R wrappers/copilot/skills/mybot-* ~/.copilot/skills/
+   cp -R wrappers/copilot/skills/reply-* ~/.copilot/skills/
    ```
 
    In PowerShell on Windows:
 
    ```powershell
    New-Item -ItemType Directory -Force "$HOME\.copilot\skills"
-   Copy-Item -Recurse -Force wrappers\copilot\skills\mybot-* "$HOME\.copilot\skills"
+   Copy-Item -Recurse -Force wrappers\copilot\skills\reply-* "$HOME\.copilot\skills"
    ```
 
    Repeat this after an update of Reply. To uninstall, delete these two folders.
 
-3. Start your AI tool in a project folder, not in your home folder, because your home folder also holds Reply's private folder. In Claude Code, type `/mybot:mybot-setup`. In Gemini CLI, and in a new chat with the **Copilot** harness in VS Code, type `/mybot-setup`. It asks one question at a time, and you can stop and continue later. Do not type real names in it: your answers go to the AI tool. It asks you to run `consent grant` and `add-example` in a separate terminal.
+3. Start your AI tool in a project folder, not in your home folder, because your home folder also holds Reply's private folder. In Claude Code, type `/reply:reply-setup`. In Gemini CLI, and in a new chat with the **Copilot** harness in VS Code, type `/reply-setup`. It asks one question at a time, and you can stop and continue later. Do not type real names in it: your answers go to the AI tool. It asks you to run `consent grant` and `add-example` in a separate terminal.
 
 4. Follow [How to use](#how-to-use).
 
-> **Warning:** Do not run `pip install mybot`. That name on PyPI belongs to a different, unrelated package. This package is named `lunacloud-mybot` and is not on PyPI.
+> **Warning:** Install only from your copy of this repository. This package is named `luna-app-reply` and is not on PyPI. The names `reply` and `mybot` there belong to different, unrelated packages.
 
 ### Microsoft 365 Copilot
 
@@ -129,13 +129,13 @@ To draft, run `mask`, paste the masked text into the agent, and run `restore` on
 | Gemini CLI asks | What to choose |
 |---|---|
 | To trust the folder you start it in | Trust it only if you know what is in it |
-| To activate `mybot-setup` or `mybot-draft` | Allow it, if you asked for it |
+| To activate `reply-setup` or `reply-draft` | Allow it, if you asked for it |
 | To run `luna-app-reply profile check`, `consent check` or `init` | Read the command, then choose **Allow once** each time. **Allow for this session** covers every command that starts with `luna-app-reply`, also `luna-app-reply mask`, and goes before the extension's rules |
 | To write `profile.json` or `rules.md` | Read the change, then choose **Allow once** |
 
 - **Reading your profile:** Gemini CLI does not ask. It refuses files outside the folder you started it in. Type `/directory add ~/.mybot/profile` in each session, and confirm that you trust that folder. You can also start with `gemini --include-directories ~/.mybot/profile`, or add the folder to `context.includeDirectories` in `~/.gemini/settings.json`. Add only the profile folder, never `~/.mybot`.
-- **Never run by the AI tool:** the extension has [rules](wrappers/gemini/policies/mybot.toml) that make Gemini CLI refuse the usual forms of the **user only** commands and of access to `~/.mybot/private/`, in every session and mode. An extension cannot approve anything, so the prompts above stay.
-- **To put these rules above your saved approvals,** copy `wrappers/gemini/policies/mybot.toml` to `~/.gemini/policies/`.
+- **Never run by the AI tool:** the extension has [rules](wrappers/gemini/policies/reply.toml) that make Gemini CLI refuse the usual forms of the **user only** commands and of access to `~/.mybot/private/`, in every session and mode. An extension cannot approve anything, so the prompts above stay.
+- **To put these rules above your saved approvals,** copy `wrappers/gemini/policies/reply.toml` to `~/.gemini/policies/`.
 - **What the rules do not do:** they match text, so another way of writing a command, or a script that opens the files itself, can get past them. They do not stop you from typing a command with `!`. They are not a security boundary.
 
 ### Permissions in GitHub Copilot in VS Code
@@ -170,7 +170,7 @@ It is a helper with the same limits as masking: a name that is not on your list 
 - **Claude Code:** give the Python command that you use for Reply: `python`, `python3`, `py`, or a full path if you use a virtual environment. Then start Claude Code again.
 
   ```sh
-  claude plugin install mybot-paste-guard@lunacloud-mybot --config python=python3
+  claude plugin install reply-paste-guard@lunacloud-reply --config python=python3
   ```
 
 - **Gemini CLI on macOS and Linux:** it tries `python`, then `python3`.
@@ -190,8 +190,8 @@ It is a helper with the same limits as masking: a name that is not on your list 
 **Turn it off:**
 
 ```sh
-claude plugin uninstall mybot-paste-guard@lunacloud-mybot
-gemini extensions uninstall mybot-paste-guard
+claude plugin uninstall reply-paste-guard@lunacloud-reply
+gemini extensions uninstall reply-paste-guard
 ```
 
 What to know:
@@ -281,10 +281,10 @@ luna-app-reply names install
 
 ## How to use
 
-1. Set up once with `/mybot:mybot-setup`, `/mybot-setup` in Gemini CLI and VS Code, or [in the terminal](#microsoft-365-copilot) for Microsoft 365 Copilot: profile, audiences, tone, red lines, consent and examples.
+1. Set up once with `/reply:reply-setup`, `/reply-setup` in Gemini CLI and VS Code, or [in the terminal](#microsoft-365-copilot) for Microsoft 365 Copilot: profile, audiences, tone, red lines, consent and examples.
 2. Copy the message and run `luna-app-reply mask` in your own terminal. Names become placeholders such as `PERSON_1`.
 3. Read the exact text about to be sent and type `yes`. Anything else copies nothing.
-4. In Claude Code, type `/mybot:mybot-draft`. In Gemini CLI or VS Code, type `/mybot-draft`. In Microsoft 365 Copilot, open your agent. Then paste the masked text. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
+4. In Claude Code, type `/reply:reply-draft`. In Gemini CLI or VS Code, type `/reply-draft`. In Microsoft 365 Copilot, open your agent. Then paste the masked text. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
 5. Copy the draft and run `luna-app-reply restore` to put the real names back. It shows which names it puts in. It asks you first if they belong to another message than the last one, or if a link holds one.
 6. Check the draft, edit it and send it yourself. Optionally run `luna-app-reply learn` with your final version.
 
@@ -341,7 +341,7 @@ Alex then fills the gap, checks the reply and sends it.
 
 ### Commands
 
-Every command is written `luna-app-reply <command>`, or `python -EP -m mybot <command>` if you did not install that command. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
+Every command is written `luna-app-reply <command>`, or `python -EP -m luna_app_reply <command>` if you did not install that command. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
 | Command | Purpose | Who runs it |
 |---|---|---|

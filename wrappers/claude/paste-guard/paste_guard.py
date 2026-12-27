@@ -18,7 +18,7 @@ def main() -> int:
     # Tools show this only if there is no answer.
     print("The Reply paste guard did not finish, so the prompt is blocked.", file=sys.stderr)
     try:
-        from mybot import guard
+        from luna_app_reply import guard
     except Exception:
         # Nothing was read yet, so the Gemini CLI hook can try another Python after a 3.
         print(f"Reply is not installed for {sys.executable}, or is broken.", file=sys.stderr)

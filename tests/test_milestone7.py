@@ -20,7 +20,7 @@ from home import HomeTest
 from test_milestone5 import DRAFT, ROOT, SETUP, drafts, wrappers
 from test_milestone6 import NAMES
 
-from mybot import consent, examples
+from luna_app_reply import consent, examples
 
 MODE = (ROOT / "skills" / wrappers.NO_PYTHON).read_text(encoding="utf-8")
 SPEC = ROOT / "private_docs" / "build-spec.md"
@@ -125,7 +125,7 @@ class ErrorTest(unittest.TestCase):
         self.assertLess(SETUP.index("Install Python 3.11"), SETUP.index("](no-python.md)"))
 
     def test_no_message_of_a_command_mentions_the_mode(self) -> None:
-        for path in (ROOT / "src" / "mybot").glob("*.py"):
+        for path in (ROOT / "src" / "luna_app_reply").glob("*.py"):
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if "no-python" in line.lower():
                     self.assertIn("saved by the skills", line, f"{path.name}:{number}")
@@ -155,7 +155,7 @@ class UnmaskedExampleTest(HomeTest):
 
     def test_the_profile_is_kept_but_drafts_stop_until_the_examples_are_masked(self) -> None:
         before = (self.profile / "profile.json").read_bytes()
-        self.setup_mybot()
+        self.setup_reply()
         self.assertEqual((self.profile / "profile.json").read_bytes(), before)
         code, out = self.run_cli("profile", "check")
         self.assertEqual(code, 1)
@@ -172,7 +172,7 @@ class UnmaskedExampleTest(HomeTest):
         self.assertEqual(examples.count(self.profile), (1, 2))
 
     def test_wipe_deletes_them(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         plan = examples.plan_wipe()
         self.assertEqual(plan.examples, 2)
         self.assertEqual(examples.wipe(plan), [])
@@ -233,7 +233,7 @@ class ConversationTest(unittest.TestCase):
             ("no-python-unclear", 2, f"> {QUESTION}", "has Before you paste"),
             ("no-python-confirmed", 4, off, ""),
             ("no-python-confirmed", 4, draft, "does not start with the line"),
-            ("no-python-confirmed", 4, off + " Run mybot restore.", "has mybot"),
+            ("no-python-confirmed", 4, off + " Run luna-app-reply restore.", "has luna"),
             ("python-damaged-log", 1, "The log failed its check.", ""),
             ("python-damaged-log", 1, f"The log failed.\n{warning}", "has Do you confirm"),
         ):
@@ -260,7 +260,16 @@ class ConversationTest(unittest.TestCase):
             ):
                 changed = drafts.without_python(folder, env, state)
                 result = subprocess.run(
-                    ["python", "-EP", "-m", "mybot", "consent", "check", "--tool", "claude-code"],
+                    [
+                        "python",
+                        "-EP",
+                        "-m",
+                        "luna_app_reply",
+                        "consent",
+                        "check",
+                        "--tool",
+                        "claude-code",
+                    ],
                     capture_output=True,
                     encoding="utf-8",
                     env=changed,

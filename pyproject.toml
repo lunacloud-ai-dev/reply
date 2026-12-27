@@ -3,16 +3,15 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-# "mybot" on PyPI belongs to someone else, so the package has its own name.
-# The import name stays `mybot`. There is no entry point here, because pip would make a command
-# that starts Python without -EP. `python -EP -m mybot command install` makes `luna-app-reply`.
-name = "lunacloud-mybot"
+# There is no entry point here, because pip would make a command
+# that starts Python without -EP. `python -EP -m luna_app_reply command install` makes `luna-app-reply`.
+name = "luna-app-reply"
 dynamic = ["version"]
 description = "Drafts replies to email and chat messages (e.g., Teams) in your own style. You review and send every message."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-license-files = ["LICENSE", "src/mybot/vendor/promptsuite/LICENSE"]
+license-files = ["LICENSE", "src/luna_app_reply/vendor/promptsuite/LICENSE"]
 dependencies = []
 
 [project.optional-dependencies]
@@ -24,10 +23,10 @@ dev = ["ruff>=0.6", "mypy>=1.10"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"mybot.vendor.promptsuite" = ["LICENSE", "README.md"]
+"luna_app_reply.vendor.promptsuite" = ["LICENSE", "README.md"]
 
 [tool.setuptools.dynamic]
-version = { attr = "mybot.__version__" }
+version = { attr = "luna_app_reply.__version__" }
 
 [tool.ruff]
 target-version = "py311"
@@ -39,4 +38,4 @@ select = ["E", "F", "I", "B"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["src/mybot"]
+files = ["src/luna_app_reply"]

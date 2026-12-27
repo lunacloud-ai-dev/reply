@@ -17,7 +17,7 @@ Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in 
 - Open in milestone 9: no agent was made in a real Microsoft 365 account. The limits come from Microsoft's documentation (spec section 10).
 - A security review on 2026-12-22 led to one pull request with fixes for all its findings. Its tests are in `tests/test_security.py`. Reply is not proof against prompt injection, and no text may say so.
 - Before a release: the open questions in spec section 15, and a trial by a real user. An experimental tool needs a signed-in trial before it is called supported.
-- The product owner changed the name from MyBot to Reply, and the command to `luna-app-reply`, on 2026-12-27 (ADR decisions 90 to 93).
+- The product owner changed the name from MyBot to Reply, and the command to `luna-app-reply`, on 2026-12-27 (ADR decisions 90 to 94).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 
@@ -51,16 +51,16 @@ Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in 
 
 - Python 3.11 or later, standard library only. The name model (`names` extra: onnxruntime, tokenizers) is optional, so import those packages only in `name_model.py`.
 - Must work on Windows, macOS and Linux.
-- The command is `luna-app-reply <command>`. `python -EP -m mybot command install` makes it (`launcher.py`), and it runs `python -EP -m mybot`, which must keep working by itself. Never start Python without `-EP`: a file in the open folder could otherwise replace a module. For this reason, no entry point in `pyproject.toml` and no `.cmd` file. No `shell=True`, `eval` or `exec`.
+- The command is `luna-app-reply <command>`. `python -EP -m luna_app_reply command install` makes it (`launcher.py`), and it runs `python -EP -m luna_app_reply`, which must keep working by itself. Never start Python without `-EP`: a file in the open folder could otherwise replace a module. For this reason, no entry point in `pyproject.toml` and no `.cmd` file. No `shell=True`, `eval` or `exec`.
 - A rule for an AI tool that matches a command must match both forms.
 - Commands that an AI tool may run must not show whether a word is on the mask list, not even as a count.
 - Exact versions with hashes are in `requirements/`. CI installs only from there. See its README to update them.
 - Always set `encoding="utf-8"` for files and subprocesses. Test with `ı ş ğ İ ç ö ü`.
-- `src/mybot/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
+- `src/luna_app_reply/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
 - Skills, and the instructions for Microsoft 365 Copilot, have one source copy in `skills/`. Run `python scripts/build_wrappers.py` after a change; never edit `wrappers/` or `.claude-plugin/` by hand.
 - A new command that only the user may run has "User only" in its help text, and goes into `USER_ONLY` in that script and into both skills.
 - Check the vendor's current documentation before writing or changing a wrapper.
-- Write the product name as "Reply" in text and messages. It is also an ordinary word, so write "the tool Reply" where a reader or a model could take it for a verb or for an answer. Names a computer uses keep `mybot`: the module, `lunacloud-mybot`, `~/.mybot`, the repository, the plugins and the skill names.
+- Write the product name as "Reply" in text and messages. It is also an ordinary word, so write "the tool Reply" where a reader or a model could take it for a verb or for an answer. The package is `luna-app-reply`, the module `luna_app_reply`, and the plugins and skills are `reply`, `reply-setup`, `reply-draft` and `reply-paste-guard`. Only the repository, the page address, the data folder `~/.mybot` and the names of its files keep `mybot`, so existing data keeps working.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
 
 ## Commands

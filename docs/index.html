@@ -1815,8 +1815,8 @@
 
     <section id="install" tabindex="-1" class="doc-section install-section">
       <h2>Install <span class="tag tag-planned">Planned</span></h2>
-      <p><strong>There is no release to install yet.</strong> The Python package and the parts for Claude Code, Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot exist, but they are not published. Reply was first called MyBot, so its package and its folder still have <code>mybot</code> in their names. The install command will appear here when they are.</p>
-      <div class="callout-warn"><p><strong>Do not run <code>pip install mybot</code>.</strong> That name on PyPI belongs to a different, unrelated package.</p></div>
+      <p><strong>There is no release to install yet.</strong> The Python package and the parts for Claude Code, Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot exist, but they are not published. Reply was first called MyBot, so its data folder is still <code>~/.mybot</code>. The install command will appear here when they are.</p>
+      <div class="callout-warn"><p><strong>Reply is not on PyPI.</strong> The names <code>reply</code> and <code>mybot</code> there belong to different, unrelated packages.</p></div>
       <h3>What the plan requires</h3>
       <ul>
         <li>Python 3.11 or later.</li>
@@ -1841,7 +1841,7 @@
             <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply consent revoke</code></th><td role="cell">Log that you withdraw consent</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply mask</code></th><td role="cell">Mask the clipboard, a file or standard input, then copy the result after you type <code>yes</code></td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply names</code></th><td role="cell">Install or remove the optional language model that finds names</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply command</code></th><td role="cell">Make or delete the command <code>luna-app-reply</code>. Without it, <code>python -EP -m mybot</code> does the same</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply command</code></th><td role="cell">Make or delete the command <code>luna-app-reply</code>. Without it, <code>python -EP -m luna_app_reply</code> does the same</td><td role="cell">You or the AI tool</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply restore</code></th><td role="cell">Put the names back in a draft and list the spots to check</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply add-example --audience A</code></th><td role="cell">Mask and store one of your real replies, or with <code>--decision</code> a past decision and your reasoning</td><td role="cell">You only</td></tr>
             <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply learn --audience A</code></th><td role="cell">Mask and store your edited final version</td><td role="cell">You only</td></tr>

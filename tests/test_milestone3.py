@@ -20,9 +20,9 @@ from unittest import mock
 from home import without_random
 from test_milestone2 import LogTest
 
-from mybot import activity, cli, masking, private_store, terminal
-from mybot.masking import RuleNames, Word
-from mybot.vendor.promptsuite import clipboard
+from luna_app_reply import activity, cli, masking, private_store, terminal
+from luna_app_reply.masking import RuleNames, Word
+from luna_app_reply.vendor.promptsuite import clipboard
 
 ENGLISH = """Hi Tarkan,
 
@@ -619,7 +619,7 @@ class TerminalTest(CommandTest):
         self.grant()
         for args in (["mask", "--source", "email"], ["restore"]):
             result = subprocess.run(
-                [sys.executable, "-EP", "-m", "mybot", *args, "-"],
+                [sys.executable, "-EP", "-m", "luna_app_reply", *args, "-"],
                 input="yes\nPriya PERSON_1\nyes\n",
                 capture_output=True,
                 encoding="utf-8",
@@ -637,7 +637,8 @@ class TerminalTest(CommandTest):
 
         self.grant()
         program = (
-            "import sys; from mybot import cli; from mybot.vendor.promptsuite import clipboard; "
+            "import sys; from luna_app_reply import cli; "
+            "from luna_app_reply.vendor.promptsuite import clipboard; "
             "clipboard.write_clipboard = lambda t: open(sys.argv.pop(), 'w', encoding='utf-8')"
             ".write(t); target = sys.argv[-1]; "
             "sys.exit(cli.main(['mask', '--source', 'email']))"
@@ -675,10 +676,10 @@ class TerminalTest(CommandTest):
 class FilesTest(CommandTest):
     def test_init_creates_the_word_list_and_never_replaces_it(self) -> None:
         self.assertEqual(len(private_store.load_words()), 9)
-        self.setup_mybot()
+        self.setup_reply()
         self.assertEqual(len(private_store.load_words()), 9)
         private_store.words_path().unlink()
-        self.setup_mybot()
+        self.setup_reply()
         self.assertEqual(private_store.load_words(), [])
 
     @unittest.skipIf(sys.platform == "win32", "POSIX file modes")

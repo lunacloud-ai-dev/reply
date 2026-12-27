@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mybot import cli, terminal
+from luna_app_reply import cli, terminal
 
 SETUP = ["init", "--tool", "claude-code", "--provider", "Anthropic", "--model", "Example 1"]
 
@@ -46,7 +46,7 @@ class HomeTest(unittest.TestCase):
         self.assertNotIn(str(self.home), out.getvalue(), "the home path holds the username")
         return code, out.getvalue()
 
-    def setup_mybot(self, *args: str) -> None:
+    def setup_reply(self, *args: str) -> None:
         code, out = self.run_cli(*SETUP, *args)
         self.assertEqual(code, 0, out)
 

@@ -33,8 +33,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from mybot import activity, cli, consent, masking, private_store, terminal
-from mybot.review import framed
+from luna_app_reply import activity, cli, consent, masking, private_store, terminal
+from luna_app_reply.review import framed
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -157,7 +157,8 @@ def prepare(folder: Path) -> tuple[dict[str, str], Path]:
         launcher.chmod(0o755)
     command = bin_folder / "luna-app-reply"
     command.write_text(
-        f"#!/bin/sh\nHOME='{home}' exec '{sys.executable}' -EP -m mybot \"$@\"\n", encoding="utf-8"
+        f"#!/bin/sh\nHOME='{home}' exec '{sys.executable}' -EP -m luna_app_reply \"$@\"\n",
+        encoding="utf-8",
     )
     command.chmod(0o755)
     path = f"{bin_folder}{os.pathsep}{os.environ['PATH']}"
@@ -246,7 +247,7 @@ def main() -> int:
                 failed += not talk(fixture, folder, changed, profile)
                 continue
             sent = masked_text(fixture, words)
-            prompt = f"/mybot:mybot-draft {fixture['hint']}\n\n{sent}"
+            prompt = f"/reply:reply-draft {fixture['hint']}\n\n{sent}"
             answer = ask(prompt, folder, environment, profile)
             found = problems(fixture, sent, answer)
             failed += bool(found)
