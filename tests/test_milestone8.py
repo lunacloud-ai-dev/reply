@@ -21,7 +21,7 @@ from unittest import mock
 from home import HomeTest
 from test_milestone5 import CLAUDE, ROOT, wrappers
 
-from mybot import guard, masking, private_store
+from luna_app_reply import guard, masking, private_store
 
 GEMINI = ROOT / "wrappers" / "gemini"
 SYSTEM = "windows" if sys.platform == "win32" else "macos-linux"
@@ -48,17 +48,17 @@ FOUND = {
     "card 4111-1111-1111-1111": "card numbers: 1",
     "TR330006100519786457841326": "IBANs: 1",
     "TC 10000000146": "national ID numbers: 1",
-    "/mybot:mybot-draft\nHi Blorvane": "mask words: 1",
+    "/reply:reply-draft\nHi Blorvane": "mask words: 1",
     '<pasted_content id="1a2b">\nBlorvane\n</pasted_content id="1a2b">': "mask words: 1",
 }
 CLEAN = (
     "",
-    "/mybot:mybot-setup",
-    "/mybot-draft Hi PERSON_1, CUSTOMER_12'e yazdım. person_2 ve [PERSON], [CUSTOMER]",
+    "/reply:reply-setup",
+    "/reply-draft Hi PERSON_1, CUSTOMER_12'e yazdım. person_2 ve [PERSON], [CUSTOMER]",
     "My company blocks Python. yes",
     "Fix the bug in src/app.py, line 120, commit 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
     "İyi günler, can you draft this? ı ş ğ İ ç ö ü 😀",
-    "python -EP -m mybot init --tool claude-code --provider Anthropic --model 'Example 1'",
+    "luna-app-reply init --tool claude-code --provider Anthropic --model 'Example 1'",
 )
 
 
@@ -118,7 +118,7 @@ def hook(folder: Path) -> dict[str, Any]:
 class GuardTest(HomeTest):
     def setUp(self) -> None:
         super().setUp()
-        self.setup_mybot()
+        self.setup_reply()
         self.words = private_store.words_path()
         self.words.write_text(json.dumps(WORDS, ensure_ascii=False), encoding="utf-8")
         # As installed: a copy, in a folder with a space and Turkish letters.
@@ -289,9 +289,9 @@ class FailureTest(GuardTest):
                 self.assertEqual(data["decision"], "block")
                 self.assertNotIn("Blorvane", data["reason"])
 
-    def replace_mybot(self, tool: str, source: str | None) -> None:
-        """Put another `mybot` before the installed one, or a shorter time limit."""
-        package = self.plugins[tool] / "mybot"
+    def replace_reply(self, tool: str, source: str | None) -> None:
+        """Put another `luna_app_reply` before the installed one, or a shorter time limit."""
+        package = self.plugins[tool] / "luna_app_reply"
         shutil.rmtree(package, ignore_errors=True)
         package.mkdir()
         (package / "__init__.py").write_text("", encoding="utf-8")
@@ -301,10 +301,10 @@ class FailureTest(GuardTest):
         text = script.read_text(encoding="utf-8")
         script.write_text(re.sub(r"SECONDS = \d+", "SECONDS = 2", text), encoding="utf-8")
 
-    def test_mybot_missing_broken_crashing_or_stuck(self) -> None:
+    def test_reply_missing_broken_crashing_or_stuck(self) -> None:
         read = "import os, re, sys\ndef run(tool):\n    sys.stdin.buffer.read()\n    "
         for source in (
-            None,  # An older MyBot without a guard.
+            None,  # An older Reply without a guard.
             "this is not Python",
             read + "raise SystemExit(0)",
             read + "os._exit(1)",
@@ -313,7 +313,7 @@ class FailureTest(GuardTest):
         ):
             for tool in TOOLS:
                 with self.subTest(tool=tool, source=source):
-                    self.replace_mybot(tool, source)
+                    self.replace_reply(tool, source)
                     self.assert_blocked(tool, self.run_hook(tool, encoded(payload(tool, "hi"))))
 
     def test_a_missing_script(self) -> None:
@@ -329,18 +329,20 @@ class FailureTest(GuardTest):
         result = self.run_hook("gemini-cli", encoded(payload("gemini-cli", "hi")), str(self.home))
         self.assert_blocked("gemini-cli", result)
         self.assertEqual(result.returncode, 2)
-        self.assertIn("no working Python with MyBot", result.stderr)
+        self.assertIn("no working Python with Reply", result.stderr)
 
     @unittest.skipIf(sys.platform == "win32", "needs shell scripts in place of Python")
     def test_gemini_tries_the_next_python(self) -> None:
         path = Path(self.path_with())
-        (path / "python").write_text("#!/bin/sh\necho 'No module named mybot' >&2\nexit 1\n")
+        (path / "python").write_text(
+            "#!/bin/sh\necho 'No module named luna_app_reply' >&2\nexit 1\n"
+        )
         for prompt, blocks in (("hello", False), ("Blorvane", True)):
             result = self.run_hook("gemini-cli", encoded(payload("gemini-cli", prompt)), str(path))
             self.assertEqual(blocked_by_gemini(result), blocks, result)
 
-    def test_a_file_in_the_project_cannot_replace_mybot(self) -> None:
-        for name in ("json", "re", "mybot", "faulthandler"):
+    def test_a_file_in_the_project_cannot_replace_reply(self) -> None:
+        for name in ("json", "re", "luna_app_reply", "faulthandler"):
             (self.project / f"{name}.py").write_text("raise SystemExit(0)", encoding="utf-8")
         for tool in TOOLS:
             result = self.run_hook(tool, encoded(payload(tool, "Blorvane")))

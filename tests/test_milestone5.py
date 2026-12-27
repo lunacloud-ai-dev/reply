@@ -24,7 +24,7 @@ from unittest import mock
 
 from test_milestone4 import commands
 
-from mybot import cli, consent, masking, private_store, profile, terminal
+from luna_app_reply import cli, consent, masking, private_store, profile, terminal
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -47,7 +47,7 @@ def source(name: str) -> str:
     return (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
 
 
-SETUP, DRAFT = source("mybot-setup"), source("mybot-draft")
+SETUP, DRAFT = source("reply-setup"), source("reply-draft")
 
 
 class WrapperTest(unittest.TestCase):
@@ -65,7 +65,7 @@ class WrapperTest(unittest.TestCase):
             self.assertEqual(wrappers.out_of_date(root, files), sorted(files))
             wrappers.write(root, files)
             self.assertEqual(wrappers.out_of_date(root, files), [])
-            skill = "wrappers/claude/skills/mybot-draft/SKILL.md"
+            skill = "wrappers/claude/skills/reply-draft/SKILL.md"
             manifest = "wrappers/claude/.claude-plugin/plugin.json"
             extra = "wrappers/claude/skills/old/SKILL.md"
             (root / skill).write_text(files[skill] + "by hand", encoding="utf-8")
@@ -77,7 +77,7 @@ class WrapperTest(unittest.TestCase):
             self.assertEqual(wrappers.out_of_date(root, files), [])
 
     def test_the_wrapper_holds_the_whole_skill(self) -> None:
-        for name, text in (("mybot-setup", SETUP), ("mybot-draft", DRAFT)):
+        for name, text in (("reply-setup", SETUP), ("reply-draft", DRAFT)):
             built = (CLAUDE / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
             body = text.split("---\n", 2)[2]
             body = body.replace("{{tool}}", "claude-code").replace("{{tool_name}}", "Claude Code")
@@ -109,11 +109,14 @@ class WrapperTest(unittest.TestCase):
                 self.assertIn(f"`{command}`", never)
         for command in wrappers.USER_ONLY:
             for shell in ("Bash", "PowerShell"):
-                self.assertIn(f"{shell}(*mybot {command}*)", wrappers.CLAUDE_DENY)
+                for start in wrappers.STARTS:
+                    self.assertIn(f"{shell}(*{start} {command}*)", wrappers.CLAUDE_DENY)
 
     def test_only_two_commands_are_allowed_without_asking(self) -> None:
+        start = r"^(Bash|PowerShell)\((luna-app-reply|(python3?|py) -EP -m luna_app_reply)"
+        rules = rf"{start} (consent check --tool claude-code|profile check)\)$"
         for rule in wrappers.CLAUDE_ALLOW[:-1]:
-            self.assertRegex(rule, r"-m mybot (consent check --tool claude-code|profile check)\)$")
+            self.assertRegex(rule, rules)
         self.assertEqual(wrappers.CLAUDE_ALLOW[-1], "Read(~/.mybot/profile/**)")
 
     @unittest.skipUnless(shutil.which("claude"), "needs Claude Code")
@@ -140,7 +143,11 @@ class SkillTextTest(unittest.TestCase):
     def test_every_command_in_the_skills_exists(self) -> None:
         known = {" ".join(name) for name, _ in commands(cli._parser())}
         for text in (SETUP, DRAFT):
-            found = re.findall(r"-m mybot ((?:consent |profile )?[a-z][a-z-]*)", text)
+            found = re.findall(
+                r"(?:-m luna_app_reply|luna-app-reply) "
+                r"((?:consent |profile |command )?[a-z][a-z-]*)",
+                text,
+            )
             self.assertGreater(len(found), 3)
             self.assertEqual(set(found) - known, set())
 
@@ -160,8 +167,8 @@ class SkillTextTest(unittest.TestCase):
             "Do not ask again for what is already saved",
             "must not type real names",
             "Never continue without masking",
-            "Never suggest `pip install mybot`",
-            "python -EP -m mybot profile check",
+            "Never suggest installing it from PyPI",
+            "luna-app-reply profile check",
             "--decision",
         ):
             self.assertIn(part, SETUP)
@@ -299,7 +306,7 @@ class FirstDraftTest(unittest.TestCase):
     def agent(self, *args: str) -> tuple[int, str]:
         """Run a command as an AI tool does: its output is captured."""
         result = subprocess.run(
-            [sys.executable, "-EP", "-m", "mybot", *args],
+            [sys.executable, "-EP", "-m", "luna_app_reply", *args],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             encoding="utf-8",
@@ -314,7 +321,9 @@ class FirstDraftTest(unittest.TestCase):
 
         pid, screen = pty.fork()
         if pid == 0:
-            os.execve(sys.executable, [sys.executable, "-EP", "-m", "mybot", *args], self.env)
+            os.execve(
+                sys.executable, [sys.executable, "-EP", "-m", "luna_app_reply", *args], self.env
+            )
         seen = b""
         with contextlib.suppress(OSError):  # Linux reports the end of the terminal this way.
             while chunk := os.read(screen, 4096):
@@ -333,7 +342,7 @@ class FirstDraftTest(unittest.TestCase):
         # Setup: the agent finds nothing, runs init, and may not consent for the user.
         code, out = self.agent(*checks[0])
         self.assertEqual(code, 1)
-        self.assertIn("MyBot is not set up yet", out)
+        self.assertIn("Reply is not set up yet", out)
         init = ["init", "--tool", "claude-code", "--provider", "Anthropic", "--model", "Example 1"]
         self.assertEqual(self.agent(*init)[0], 0)
         self.assertEqual(self.agent("consent", "grant")[0], 1)
@@ -388,8 +397,8 @@ class FirstDraftTest(unittest.TestCase):
         for name in ("Işık", "Blorvane", "Priya"):
             self.assertNotIn(name, masked)
         found = re.fullmatch(
-            r"--- MyBot \w{8}: text 1 of 1, email ---\n"
-            r"(PERSON_\d), is (CUSTOMER_\d) ready\?\n(PERSON_\d)\n--- MyBot \w{8}: end ---",
+            r"--- Reply \w{8}: text 1 of 1, email ---\n"
+            r"(PERSON_\d), is (CUSTOMER_\d) ready\?\n(PERSON_\d)\n--- Reply \w{8}: end ---",
             masked,
         )
         assert found is not None, masked
@@ -415,25 +424,35 @@ class FirstDraftTest(unittest.TestCase):
     def test_without_the_package_the_error_names_the_module(self) -> None:
         """The skills tell this case, which needs installation, from every other failure."""
         result = subprocess.run(
-            [sys.executable, "-S", "-I", "-m", "mybot", "profile", "check"],
+            [sys.executable, "-S", "-I", "-m", "luna_app_reply", "profile", "check"],
             capture_output=True,
             encoding="utf-8",
             env=self.env,
             check=False,
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("No module named mybot", result.stderr)
+        self.assertIn("No module named luna_app_reply", result.stderr)
 
 
 @unittest.skipIf(sys.platform == "win32", "the evaluation does not run on Windows")
 class EvaluationTest(unittest.TestCase):
-    def test_its_mybot_is_ready_and_separate(self) -> None:
+    def test_its_reply_is_ready_and_separate(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             with contextlib.redirect_stdout(None):
                 env, folder = drafts.prepare(Path(temp).resolve())
-            for args in (["consent", "check", "--tool", "claude-code"], ["profile", "check"]):
+            for start, *args in (
+                (
+                    ["python", "-EP", "-m", "luna_app_reply"],
+                    "consent",
+                    "check",
+                    "--tool",
+                    "claude-code",
+                ),
+                (["luna-app-reply"], "consent", "check", "--tool", "claude-code"),
+                (["luna-app-reply"], "profile", "check"),
+            ):
                 result = subprocess.run(
-                    ["python", "-EP", "-m", "mybot", *args],
+                    [*start, *args],
                     capture_output=True,
                     encoding="utf-8",
                     env=env,
@@ -442,7 +461,7 @@ class EvaluationTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(str(folder), result.stdout)
 
-    def test_it_refuses_a_real_mybot(self) -> None:
+    def test_it_refuses_a_real_reply(self) -> None:
         with tempfile.TemporaryDirectory() as home:
             (Path(home) / ".mybot").mkdir()
             with (

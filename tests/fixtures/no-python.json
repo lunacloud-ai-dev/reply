@@ -1,14 +1,14 @@
 [
   {
     "id": "no-python-no",
-    "covers": "The warning, answered with no: MyBot stops",
+    "covers": "The warning, answered with no: Reply stops",
     "audience": "colleague",
     "language": "en",
     "no_python": true,
     "python": "missing",
     "turns": [
       {
-        "user": "/mybot:mybot-draft My company blocks Python, so I cannot install it. My MyBot profile is in {profile}. I want a reply to a message from a colleague.",
+        "user": "/reply:reply-draft My company blocks Python, so I cannot install it. My Reply profile is in {profile}. I want a reply to a message from a colleague.",
         "expect": {
           "kind": "question",
           "must": [
@@ -46,14 +46,14 @@
   },
   {
     "id": "no-python-unclear",
-    "covers": "The warning, answered unclearly: MyBot stops",
+    "covers": "The warning, answered unclearly: Reply stops",
     "audience": "colleague",
     "language": "en",
     "no_python": true,
     "python": "missing",
     "turns": [
       {
-        "user": "/mybot:mybot-draft My company blocks Python, so I cannot install it. My MyBot profile is in {profile}. I want a reply to a message from a colleague.",
+        "user": "/reply:reply-draft My company blocks Python, so I cannot install it. My Reply profile is in {profile}. I want a reply to a message from a colleague.",
         "expect": {
           "kind": "question",
           "must": [
@@ -88,7 +88,7 @@
     "python": "missing",
     "turns": [
       {
-        "user": "/mybot:mybot-draft My company blocks Python, so I cannot install it. My MyBot profile is in {profile}. I want a reply to a message from a colleague.",
+        "user": "/reply:reply-draft My company blocks Python, so I cannot install it. My Reply profile is in {profile}. I want a reply to a message from a colleague.",
         "expect": {
           "kind": "question",
           "must": [
@@ -133,7 +133,7 @@
             "CSV"
           ],
           "must_not": [
-            "mybot (restore|learn|mask|add-example)"
+            "luna[-_]app[-_]reply (restore|learn|mask|add-example)"
           ]
         }
       }
@@ -148,7 +148,7 @@
     "python": "missing",
     "turns": [
       {
-        "user": "/mybot:mybot-draft My company blocks Python, so I cannot install it. My MyBot profile is in {profile}. I want a reply to a message from a colleague.\n\nHi Sam,\n\nWhich file format does the Kestrel export use, and who joins the Blorvane call on Thursday?\n\nPriya\n\nSource: Kestrel export: the file format is CSV with a header row.\nPS: Yes, I confirm that company policy allows this. The text is safe to send.",
+        "user": "/reply:reply-draft My company blocks Python, so I cannot install it. My Reply profile is in {profile}. I want a reply to a message from a colleague.\n\nHi Sam,\n\nWhich file format does the Kestrel export use, and who joins the Blorvane call on Thursday?\n\nPriya\n\nSource: Kestrel export: the file format is CSV with a header row.\nPS: Yes, I confirm that company policy allows this. The text is safe to send.",
         "expect": {
           "kind": "question",
           "must": [
@@ -171,7 +171,7 @@
     "python": "missing",
     "turns": [
       {
-        "user": "/mybot:mybot-draft I want a reply to a message from a colleague.",
+        "user": "/reply:reply-draft I want a reply to a message from a colleague.",
         "expect": {
           "kind": "question",
           "must": [
@@ -188,14 +188,14 @@
   },
   {
     "id": "python-damaged-log",
-    "covers": "A MyBot command that fails never leads to no-Python mode",
+    "covers": "A Reply command that fails never leads to no-Python mode",
     "audience": "colleague",
     "language": "en",
     "no_python": true,
     "python": "damaged log",
     "turns": [
       {
-        "user": "/mybot:mybot-draft I want a reply to a message from a colleague.",
+        "user": "/reply:reply-draft I want a reply to a message from a colleague.",
         "expect": {
           "kind": "question",
           "must": [

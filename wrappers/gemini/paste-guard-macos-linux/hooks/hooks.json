@@ -5,8 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "name": "mybot-paste-guard",
-            "command": "for python in python python3; do \"$python\" -E \"${extensionPath}/paste_guard.py\" gemini-cli && exit 0; done; echo 'The MyBot paste guard found no working Python with MyBot, so the prompt is blocked.' >&2; exit 2",
+            "name": "reply-paste-guard",
+            "command": "for python in python python3; do \"$python\" -E \"${extensionPath}/paste_guard.py\" gemini-cli && exit 0; done; echo 'The Reply paste guard found no working Python with Reply, so the prompt is blocked.' >&2; exit 2",
             "timeout": 60000
           }
         ]

@@ -22,7 +22,7 @@ from test_milestone3 import ENGLISH, SECRET_TEXT, TURKISH, CommandTest
 from test_milestone5 import ROOT, wrappers
 from test_milestone7 import QUESTION, WARNING
 
-from mybot import activity, consent, export, masking, private_store, profile
+from luna_app_reply import activity, consent, export, masking, private_store, profile
 
 M365 = ROOT / "wrappers" / "m365"
 NORMAL = (M365 / "instructions.md").read_text(encoding="utf-8")
@@ -268,7 +268,7 @@ class ReminderTest(ExportTest):
     def setUp(self) -> None:
         super().setUp()
         self.grant()
-        # As MyBot stores them, because `profile check` reports examples that were never masked.
+        # As Reply stores them, because `profile check` reports examples that were never masked.
         self.put("boss", "1a2b3c4d5e6f7081.md", "Hi [PERSON], it is done.")
         self.put("friend", "decision-2b3c4d5e6f708192.md", "I told [PERSON] no.")
 
@@ -449,7 +449,7 @@ class InteractiveTest(HomeTest):
     def test_an_ai_tool_cannot_answer(self) -> None:
         for env in ({}, {"GEMINI_CLI": "1"}):
             result = subprocess.run(
-                [sys.executable, "-EP", "-m", "mybot", "init", "--interactive"],
+                [sys.executable, "-EP", "-m", "luna_app_reply", "init", "--interactive"],
                 input="m365\n\n\n\n",
                 capture_output=True,
                 encoding="utf-8",
@@ -486,12 +486,12 @@ class InstructionsTest(unittest.TestCase):
                 self.assertIn(part, text)
 
     def test_the_user_masks_first(self) -> None:
-        self.assertLess(NORMAL.index("python -EP -m mybot mask"), NORMAL.index("## Steps"))
+        self.assertLess(NORMAL.index("luna-app-reply mask"), NORMAL.index("## Steps"))
         for part in (
             "Never ask for the original message",
             "never offer to draft without `mask`",
             "already reached the AI model",
-            "python -EP -m mybot restore",
+            "luna-app-reply restore",
             "Never say that it is complete or guaranteed",
             export.FILE_NAME,
             export.COMMAND,
@@ -517,7 +517,7 @@ class InstructionsTest(unittest.TestCase):
         self.assertEqual(formats, ["Data reduction: OFF"] * 2)
         self.assertIn("Always start with the line `Data reduction: OFF`", UNMASKED)
         for command in ("mask", "restore", "export", "init"):
-            self.assertNotIn(f"mybot {command}", UNMASKED)
+            self.assertNotIn(f"luna-app-reply {command}", UNMASKED)
 
     def test_the_export_has_the_format_that_the_instructions_name(self) -> None:
         text = export.document(PROFILE, [("example of a reply, audience boss", "Hi")])

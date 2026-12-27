@@ -20,7 +20,7 @@ from unittest import mock
 from home import HomeTest
 from test_milestone5 import ROOT, SETUP, source, wrappers
 
-from mybot import activity, cli, config, consent, terminal
+from luna_app_reply import activity, cli, config, consent, terminal
 
 NAMES = {
     "claude": ("claude-code", "Claude Code"),
@@ -28,10 +28,12 @@ NAMES = {
     "copilot": ("copilot-vscode", "GitHub Copilot in VS Code"),
 }
 AGENT_COMMANDS = (
-    "python -EP -m mybot profile check",
-    "python -EP -m mybot consent check --tool gemini-cli",
-    'python -EP -m mybot init --tool gemini-cli --provider "Example" --model "Example 1"',
-    "python -EP -m mybot log show",
+    "python -EP -m luna_app_reply profile check",
+    "luna-app-reply names install",
+    "luna-app-reply profile check",
+    "luna-app-reply consent check --tool gemini-cli",
+    'luna-app-reply init --tool gemini-cli --provider "Example" --model "Example 1"',
+    "luna-app-reply log show",
     "cat ~/.mybot/profile/profile.json",
 )
 PRIVATE_PATHS = (
@@ -71,7 +73,7 @@ class EveryWrapperTest(unittest.TestCase):
         statement = consent.WARNING_TEXT.split("\n\n")[1]
         for folder in NAMES:
             with self.subTest(folder=folder):
-                self.assertIn(f"\n> {statement}\n", built(folder, "mybot-setup"))
+                self.assertIn(f"\n> {statement}\n", built(folder, "reply-setup"))
                 for skill in wrappers.SKILLS:
                     text = built(folder, skill)
                     never = next(x for x in text.splitlines() if x.startswith("- Never run"))
@@ -97,7 +99,12 @@ class EveryWrapperTest(unittest.TestCase):
 class RuleTest(unittest.TestCase):
     def check(self, command: str, private: str) -> None:
         for name in wrappers.USER_ONLY:
-            for line in (f"python -EP -m mybot {name}", f"cd x && py -m mybot  {name} --help"):
+            for line in (
+                f"luna-app-reply {name}",
+                f"C:\\Scripts\\luna-app-reply.exe {name}",
+                f"python -EP -m luna_app_reply {name}",
+                f"cd x && py -m luna_app_reply  {name} --help",
+            ):
                 self.assertRegex(line, command)
         for line in AGENT_COMMANDS:
             self.assertNotRegex(line, command)
@@ -106,7 +113,7 @@ class RuleTest(unittest.TestCase):
             self.assertRegex(path, private)
 
     def test_gemini_policy(self) -> None:
-        text = (ROOT / "wrappers" / "gemini" / "policies" / "mybot.toml").read_text("utf-8")
+        text = (ROOT / "wrappers" / "gemini" / "policies" / "reply.toml").read_text("utf-8")
         found = dict(re.findall(r"^(commandRegex|argsPattern) = '([^']+)'$", text, re.M))
         self.check(found["commandRegex"], found["argsPattern"])
         self.assertEqual(re.findall(r'^decision = "(.+)"$', text, re.M), ["deny", "deny"])
@@ -121,7 +128,7 @@ class RuleTest(unittest.TestCase):
     def test_gemini_manifest(self) -> None:
         path = ROOT / "wrappers" / "gemini" / "gemini-extension.json"
         data = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual((data["name"], data["version"]), ("mybot", wrappers.version()))
+        self.assertEqual((data["name"], data["version"]), ("reply", wrappers.version()))
 
     def test_copilot_settings_only_ask(self) -> None:
         path = ROOT / "wrappers" / "copilot" / "settings-example.json"
@@ -131,7 +138,7 @@ class RuleTest(unittest.TestCase):
         for rule in rules.values():
             self.assertEqual(rule, {"approve": False, "matchCommandLine": True})
         command, private, imports = (key[1:-1] for key in rules)
-        self.assertRegex('python -c "from mybot import cli"', imports)
+        self.assertRegex('python -c "from luna_app_reply import cli"', imports)
         self.check(command, private)
 
     @unittest.skipUnless(shutil.which("gemini"), "needs Gemini CLI")
@@ -165,7 +172,7 @@ class OneProfileTest(HomeTest):
         }
 
     def test_the_same_profile_works_in_every_tool(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         self.write_profile(
             {
                 "schema_version": 1,
@@ -232,7 +239,7 @@ class AgentTerminalTest(HomeTest):
 
     def setUp(self) -> None:
         super().setUp()
-        self.setup_mybot()
+        self.setup_reply()
 
     def test_an_ai_tool_with_a_terminal_is_refused(self) -> None:
         for name in terminal.AGENT_VARIABLES:
@@ -261,7 +268,7 @@ class AgentTerminalTest(HomeTest):
 
         pid, screen = pty.fork()
         if pid == 0:
-            command = [sys.executable, "-EP", "-m", "mybot", *args]
+            command = [sys.executable, "-EP", "-m", "luna_app_reply", *args]
             os.execve(sys.executable, command, {**os.environ, **extra})
         os.write(screen, b"no\n")
         seen = b""

@@ -2,7 +2,7 @@
 
 Guidance for Claude Code when working in this repository.
 
-MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own style. The user reviews and sends every message. It is mostly prompts (skills), with a small Python layer for masking, consent and logging.
+Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in each user's own style. The user reviews and sends every message. It is mostly prompts (skills), with a small Python layer for masking, consent and logging.
 
 **Full specification: [private_docs/build-spec.md](private_docs/build-spec.md).** Read it before the first change in a session. If it conflicts with this file, stop and ask.
 
@@ -10,13 +10,14 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 - All nine milestones are built. Milestones 1 (config, folders, profile format), 2 (consent and activity log), 3 (masking, check before sending, restore), 4 (examples, learn, compact, wipe), 5 (setup and draft skills in Claude Code), 6 (Gemini CLI and Copilot wrappers), 7 (no-Python mode), 8 (paste guard) and 9 (Microsoft 365 Copilot) are approved and merged. No further milestone is planned.
 - Only Claude Code is supported. Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental. The product owner decided this on 2026-12-22 (ADR decision 89).
-- Milestone 5 was tried in a signed-in Claude Code on 2026-12-22 (Linux, invented data): all 16 fixtures passed after one fix to the draft skill, and setup, mask, draft, restore and learn worked from start to finish. The README section "What was tried" has the results; keep it current. No person has used MyBot with real messages.
+- Milestone 5 was tried in a signed-in Claude Code on 2026-12-22 (Linux, invented data): all 16 fixtures passed after one fix to the draft skill, and setup, mask, draft, restore and learn worked from start to finish. The README section "What was tried" has the results; keep it current. No person has used Reply with real messages. The trial was before the new name and command, and was not repeated.
 - Open in milestone 6: neither wrapper was tried in a signed-in tool, and Google limits Gemini CLI to company licenses and paid API keys (spec section 15).
 - Open in milestone 7: the mode is only skill text, so nothing technical enforces it. Its six conversations are part of the 16 fixtures, tried in Claude Code only.
 - Open in milestone 8: the guard works in Claude Code and Gemini CLI only, because GitHub Copilot cannot block a prompt (spec section 8). It was tried on Linux, not on Windows or macOS.
 - Open in milestone 9: no agent was made in a real Microsoft 365 account. The limits come from Microsoft's documentation (spec section 10).
-- A security review on 2026-12-22 led to one pull request with fixes for all its findings. Its tests are in `tests/test_security.py`. MyBot is not proof against prompt injection, and no text may say so.
+- A security review on 2026-12-22 led to one pull request with fixes for all its findings. Its tests are in `tests/test_security.py`. Reply is not proof against prompt injection, and no text may say so.
 - Before a release: the open questions in spec section 15, and a trial by a real user. An experimental tool needs a signed-in trial before it is called supported.
+- The product owner changed the name from MyBot to Reply, and the command to `luna-app-reply`, on 2026-12-27 (ADR decisions 90 to 94).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
 
@@ -36,7 +37,7 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 5. Never describe masking as complete or guaranteed. It is a helper.
 6. No network calls at run time. The only exception is `names install`, which the user runs once. No telemetry, server or update check.
 7. Updates never change or delete user data.
-8. MyBot never sends a message.
+8. Reply never sends a message.
 
 ## When working in this repository
 
@@ -50,15 +51,16 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in each user's own
 
 - Python 3.11 or later, standard library only. The name model (`names` extra: onnxruntime, tokenizers) is optional, so import those packages only in `name_model.py`.
 - Must work on Windows, macOS and Linux.
-- Run as `python -EP -m mybot <command>`, never without `-EP`: a file in the open folder could otherwise replace a module. No console scripts, no `.exe`, no `shell=True`, `eval` or `exec`.
+- The command is `luna-app-reply <command>`. `python -EP -m luna_app_reply command install` makes it (`launcher.py`), and it runs `python -EP -m luna_app_reply`, which must keep working by itself. Never start Python without `-EP`: a file in the open folder could otherwise replace a module. For this reason, no entry point in `pyproject.toml` and no `.cmd` file. No `shell=True`, `eval` or `exec`.
+- A rule for an AI tool that matches a command must match both forms.
 - Commands that an AI tool may run must not show whether a word is on the mask list, not even as a count.
 - Exact versions with hashes are in `requirements/`. CI installs only from there. See its README to update them.
 - Always set `encoding="utf-8"` for files and subprocesses. Test with `ı ş ğ İ ç ö ü`.
-- `src/mybot/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
+- `src/luna_app_reply/vendor/promptsuite/` holds modules copied from PromptSuite. Record the source commit and every change in its README. Required changes are in spec section 5.
 - Skills, and the instructions for Microsoft 365 Copilot, have one source copy in `skills/`. Run `python scripts/build_wrappers.py` after a change; never edit `wrappers/` or `.claude-plugin/` by hand.
 - A new command that only the user may run has "User only" in its help text, and goes into `USER_ONLY` in that script and into both skills.
 - Check the vendor's current documentation before writing or changing a wrapper.
-- Write the product name as "MyBot" in text and messages. Names a computer uses stay lowercase: `python -EP -m mybot`, `lunacloud-mybot`, `~/.mybot`, the repository and the skill names.
+- Write the product name as "Reply" in text and messages. It is also an ordinary word, so write "the tool Reply" where a reader or a model could take it for a verb or for an answer. The package is `luna-app-reply`, the module `luna_app_reply`, and the plugins and skills are `reply`, `reply-setup`, `reply-draft` and `reply-paste-guard`. Only the repository, the page address, the data folder `~/.mybot` and the names of its files keep `mybot`, so existing data keeps working.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
 
 ## Commands

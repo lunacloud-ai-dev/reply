@@ -19,8 +19,8 @@ from home import without_random
 from test_milestone2 import CHECK
 from test_milestone3 import ENGLISH, SECRET_TEXT, TURKISH, CommandTest
 
-from mybot import activity, cli, examples, export, masking, private_store
-from mybot.config import MybotError
+from luna_app_reply import activity, cli, examples, export, masking, private_store
+from luna_app_reply.config import ReplyError
 
 SOURCE = Path(cli.__file__).parent
 
@@ -185,14 +185,14 @@ class StoreTest(ExampleTest):
 
     def test_a_profile_that_disappears_is_not_started_again(self) -> None:
         shutil.rmtree(self.profile)
-        with self.assertRaises(MybotError):
+        with self.assertRaises(ReplyError):
             examples.store(self.profile, "boss", "text")
         self.assertFalse(self.profile.exists())
 
 
 # ---- every input path ------------------------------------------------------
 
-# The only functions in MyBot that may read outside text or a file, or fill the clipboard. A new
+# The only functions in Reply that may read outside text or a file, or fill the clipboard. A new
 # one fails the test below. If it takes text from the user, that text must become a Review.
 READERS = {
     "cli._read_input",  # The one way in for the user's text.
@@ -207,6 +207,7 @@ READERS = {
     "logview.export_zip",  # A buffer in memory.
     "terminal.open_terminal",  # The keyboard.
     "guard.run",  # Counts what it finds in a prompt, and gives the text to nothing else.
+    "launcher._write_script",  # Writes the command. It reads nothing.
     "name_model._open",  # The files of the name model, checked by their SHA-256.
     "name_model.install",  # Opens to write.
     "examples.near_duplicates",  # Text that is masked and approved already.
@@ -407,7 +408,7 @@ class InputPathTest(ExampleTest):
             ["wipe"],
         ):
             result = subprocess.run(
-                [sys.executable, "-EP", "-m", "mybot", *args],
+                [sys.executable, "-EP", "-m", "luna_app_reply", *args],
                 input="wipe\nPriya\nyes\n",
                 capture_output=True,
                 encoding="utf-8",
@@ -506,7 +507,7 @@ class WipeTest(ExampleTest):
     def test_the_log_still_verifies_after_a_new_start(self) -> None:
         self.wipe()
         records = self.state().records
-        self.setup_mybot()
+        self.setup_reply()
         self.assertEqual(self.state().records, records)
         self.assert_verifies()
         self.assertEqual(self.stored(), [])
@@ -556,7 +557,7 @@ class WipeTest(ExampleTest):
         (folder / "profile.json").unlink()
         code, out = self.wipe()
         self.assertEqual(code, 0, out)
-        self.assertIn("There is no MyBot profile in ~", out)
+        self.assertIn("There is no Reply profile in ~", out)
         self.assertTrue((folder / "rules.md").exists())
 
     def test_links_are_not_followed(self) -> None:
@@ -656,7 +657,7 @@ class WipeTest(ExampleTest):
         state = self.state()
         self.assertEqual(state.number, 2)
         self.assertEqual([r["kind"] for r in state.records], ["new_log", "wipe"])
-        self.setup_mybot()
+        self.setup_reply()
         self.assert_verifies()
 
     def test_nothing_is_deleted_if_the_log_cannot_be_written(self) -> None:

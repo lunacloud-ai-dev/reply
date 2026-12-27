@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
 <script>try{const s=localStorage.getItem("mybot-theme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s}catch{}</script>
-<title>MyBot: planned drafts of email and chat replies in your own style</title>
-<meta name="description" content="MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message. In early development and not ready to use.">
+<title>Reply: planned drafts of email and chat replies in your own style</title>
+<meta name="description" content="Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message. In early development and not ready to use.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <style>
 @layer reset, tokens, base, layout, components, utilities;
@@ -1335,7 +1335,7 @@
 }
 
 @layer components {
-  /* MyBot additions (the base styles are shared with the CodePicture site) */
+  /* Additions for this page (the base styles are shared with the CodePicture site) */
   .notice {
     margin-block-start: 1.75rem;
     font-size: 0.9375rem;
@@ -1624,7 +1624,7 @@
             <rect x="6" y="20" width="6" height="6" fill="#ffd166"/>
           </g>
         </svg>
-        <span>MyBot</span>
+        <span>Reply</span>
       </a>
 
       <nav class="site-nav" aria-label="Primary">
@@ -1669,11 +1669,11 @@
 <main class="page-main">
   <section class="hero" aria-labelledby="main-content">
     <div class="hero-copy">
-      <p class="status-pill"><span class="tag tag-planned">Planned</span> In early development. MyBot supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only, so MyBot is not ready for real work.</p>
+      <p class="status-pill"><span class="tag tag-planned">Planned</span> In early development. Reply supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only, so Reply is not ready for real work.</p>
       <h1 id="main-content" tabindex="-1">Replies in your style.<br><span>You send them.</span></h1>
-      <p class="lead">MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.</p>
+      <p class="lead">Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.</p>
       <div class="callout-warn notice">
-        <p><strong>Your responsibility</strong> MyBot's data reduction is only a helper. It can miss names and does not guarantee privacy. You are fully responsible for how you use MyBot, including complying with your company's policies and checking every draft before you send it. MyBot does not check or guarantee compliance.</p>
+        <p><strong>Your responsibility</strong> Reply's data reduction is only a helper. It can miss names and does not guarantee privacy. You are fully responsible for how you use Reply, including complying with your company's policies and checking every draft before you send it. Reply does not check or guarantee compliance.</p>
       </div>
       <div class="actions">
         <a class="btn-primary" href="#how-it-works">How it will work <span aria-hidden="true">↓</span></a>
@@ -1683,7 +1683,7 @@
 
     <figure class="blueprint">
       <figcaption class="blueprint-head">
-        <span>MyBot / everyday flow</span>
+        <span>Reply / everyday flow</span>
         <span class="tag tag-planned">Planned</span>
       </figcaption>
       <ol class="map" role="list" aria-label="The six planned steps">
@@ -1696,7 +1696,7 @@
       </ol>
       <div class="blueprint-foot">
         <span>One step in the AI tool</span>
-        <span>MyBot never sends</span>
+        <span>Reply never sends</span>
       </div>
     </figure>
   </section>
@@ -1712,7 +1712,7 @@
     <ul class="tool-grid" role="list">
       <li class="tool-card"><h3>Drafts in your style</h3><p>It takes your tone from your own past replies, grouped by audience. A reply to your manager should differ from one to a friend.</p><span class="tag">Built, tried with invented data</span></li>
       <li class="tool-card"><h3>Masking on your computer</h3><p>A local command replaces the names on your list, phone numbers, addresses and other sensitive items with placeholders before you paste. It is a helper and can miss names.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>A check before every send</h3><p>You see the exact text and type <code>yes</code>. Anything else copies nothing. MyBot removes invisible characters and points out lines that look like instructions for the AI tool. This step cannot be turned off.</p><span class="tag">Built, not released</span></li>
+      <li class="tool-card"><h3>A check before every send</h3><p>You see the exact text and type <code>yes</code>. Anything else copies nothing. Reply removes invisible characters and points out lines that look like instructions for the AI tool. This step cannot be turned off.</p><span class="tag">Built, not released</span></li>
       <li class="tool-card"><h3>Names put back locally</h3><p>A second local command restores the real names in the draft and lists the spots you should check. It asks first if a name belongs to another message.</p><span class="tag">Built, not released</span></li>
       <li class="tool-card"><h3>Gaps marked, not guessed</h3><p>When your sources do not answer a question, the draft shows <code>[CONFIRM: ...]</code> where the fact is missing.</p><span class="tag">Built, tried with invented data</span></li>
       <li class="tool-card"><h3>Red lines</h3><p>On topics you mark as off limits, such as pricing or HR, you get a summary instead of a drafted position.</p><span class="tag">Built, tried with invented data</span></li>
@@ -1761,11 +1761,11 @@
       <h3>The six steps</h3>
       <ol class="steps" role="list">
         <li id="step-1" tabindex="-1"><strong>Set up once.</strong> The setup skill asks for your audiences, tone and red lines, one question at a time. You give consent and add examples in your own terminal.</li>
-        <li id="step-2" tabindex="-1"><strong>Copy the message and mask it.</strong> You will run <code>python -EP -m mybot mask</code> in your own terminal. Names will become placeholders such as <code>PERSON_1</code>.</li>
+        <li id="step-2" tabindex="-1"><strong>Copy the message and mask it.</strong> You will run <code>luna-app-reply mask</code> in your own terminal. Names will become placeholders such as <code>PERSON_1</code>.</li>
         <li id="step-3" tabindex="-1"><strong>Read the exact text about to be sent and type <code>yes</code>.</strong> Anything else will copy nothing.</li>
         <li id="step-4" tabindex="-1"><strong>Paste the masked text into your AI tool and get a draft.</strong> Missing facts will be marked <code>[CONFIRM: ...]</code>. Red-line topics will get a summary, not a position.</li>
-        <li id="step-5" tabindex="-1"><strong>Restore the names.</strong> You will run <code>python -EP -m mybot restore</code> to put the real names back.</li>
-        <li id="step-6" tabindex="-1"><strong>Check the draft, edit it and send it yourself.</strong> Optionally, you will run <code>python -EP -m mybot learn</code> with your final version.</li>
+        <li id="step-5" tabindex="-1"><strong>Restore the names.</strong> You will run <code>luna-app-reply restore</code> to put the real names back.</li>
+        <li id="step-6" tabindex="-1"><strong>Check the draft, edit it and send it yourself.</strong> Optionally, you will run <code>luna-app-reply learn</code> with your final version.</li>
       </ol>
     </section>
 
@@ -1815,8 +1815,8 @@
 
     <section id="install" tabindex="-1" class="doc-section install-section">
       <h2>Install <span class="tag tag-planned">Planned</span></h2>
-      <p><strong>There is no release to install yet.</strong> The Python package and the parts for Claude Code, Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot exist, but they are not published. The install command will appear here when they are.</p>
-      <div class="callout-warn"><p><strong>Do not run <code>pip install mybot</code>.</strong> That name on PyPI belongs to a different, unrelated package.</p></div>
+      <p><strong>There is no release to install yet.</strong> The Python package and the parts for Claude Code, Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot exist, but they are not published. Reply was first called MyBot, so its data folder is still <code>~/.mybot</code>. The install command will appear here when they are.</p>
+      <div class="callout-warn"><p><strong>Reply is not on PyPI.</strong> The names <code>reply</code> and <code>mybot</code> there belong to different, unrelated packages.</p></div>
       <h3>What the plan requires</h3>
       <ul>
         <li>Python 3.11 or later.</li>
@@ -1834,21 +1834,22 @@
         <table role="table" class="commands-table">
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">What it will do</th><th scope="col" role="columnheader">Who will run it</th></tr></thead>
           <tbody role="rowgroup">
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot init</code></th><td role="cell">Create the config and folders, or change a setting</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot init --interactive</code></th><td role="cell">Ask the setup questions in the terminal, for Microsoft 365 Copilot</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot consent grant</code></th><td role="cell">Show the warning, ask for typed confirmation and log it</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot consent check --tool T</code></th><td role="cell">Report whether your consent is valid</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot consent revoke</code></th><td role="cell">Log that you withdraw consent</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot mask</code></th><td role="cell">Mask the clipboard, a file or standard input, then copy the result after you type <code>yes</code></td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot names</code></th><td role="cell">Install or remove the optional language model that finds names</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot restore</code></th><td role="cell">Put the names back in a draft and list the spots to check</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot add-example --audience A</code></th><td role="cell">Mask and store one of your real replies, or with <code>--decision</code> a past decision and your reasoning</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot learn --audience A</code></th><td role="cell">Mask and store your edited final version</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot profile check</code></th><td role="cell">Compare the profile version and list missing fields</td><td role="cell">You or the AI tool</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot log ...</code></th><td role="cell">Show, count, verify, export and report on the log, metadata only</td><td role="cell">You or the AI tool. <code>anchor</code>, <code>export</code> and <code>reindex</code>: you only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot export --tool m365</code></th><td role="cell">Mask your profile, show it, and write it for upload to Microsoft 365 Copilot</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot compact</code></th><td role="cell">Propose near-duplicate examples to remove, then ask</td><td role="cell">You only</td></tr>
-            <tr role="row"><th scope="row" role="rowheader"><code>python -EP -m mybot wipe</code></th><td role="cell">Delete your data after typed confirmation, but keep the log, its key and any anchor setting</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply init</code></th><td role="cell">Create the config and folders, or change a setting</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply init --interactive</code></th><td role="cell">Ask the setup questions in the terminal, for Microsoft 365 Copilot</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply consent grant</code></th><td role="cell">Show the warning, ask for typed confirmation and log it</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply consent check --tool T</code></th><td role="cell">Report whether your consent is valid</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply consent revoke</code></th><td role="cell">Log that you withdraw consent</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply mask</code></th><td role="cell">Mask the clipboard, a file or standard input, then copy the result after you type <code>yes</code></td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply names</code></th><td role="cell">Install or remove the optional language model that finds names</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply command</code></th><td role="cell">Make or delete the command <code>luna-app-reply</code>. Without it, <code>python -EP -m luna_app_reply</code> does the same</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply restore</code></th><td role="cell">Put the names back in a draft and list the spots to check</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply add-example --audience A</code></th><td role="cell">Mask and store one of your real replies, or with <code>--decision</code> a past decision and your reasoning</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply learn --audience A</code></th><td role="cell">Mask and store your edited final version</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply profile check</code></th><td role="cell">Compare the profile version and list missing fields</td><td role="cell">You or the AI tool</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply log ...</code></th><td role="cell">Show, count, verify, export and report on the log, metadata only</td><td role="cell">You or the AI tool. <code>anchor</code>, <code>export</code> and <code>reindex</code>: you only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply export --tool m365</code></th><td role="cell">Mask your profile, show it, and write it for upload to Microsoft 365 Copilot</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply compact</code></th><td role="cell">Propose near-duplicate examples to remove, then ask</td><td role="cell">You only</td></tr>
+            <tr role="row"><th scope="row" role="rowheader"><code>luna-app-reply wipe</code></th><td role="cell">Delete your data after typed confirmation, but keep the log, its key and any anchor setting</td><td role="cell">You only</td></tr>
           </tbody>
         </table>
       </div>
@@ -1856,21 +1857,21 @@
 
     <section id="privacy" tabindex="-1" class="doc-section">
       <h2>Privacy and limits <span class="tag tag-planned">Planned</span></h2>
-      <p>MyBot itself makes no network calls while it runs. Only the installation of the optional name model downloads files. This is a design assumption that is not confirmed yet. Your AI tool is different: it will receive the masked text, your profile and your examples. Keeping files on your computer does not replace your company's approval.</p>
+      <p>Reply itself makes no network calls while it runs. Only the installation of the optional name model downloads files. This is a design assumption that is not confirmed yet. Your AI tool is different: it will receive the masked text, your profile and your examples. Keeping files on your computer does not replace your company's approval.</p>
       <h3>What to expect</h3>
       <ul>
-        <li><strong>Masking will miss some names.</strong> MyBot finds the names on your own list, and a few others, such as in greetings. An optional language model finds many more, but not all, and is weakest with first names in small letters. It lists other capitalized words it left in the text, so you can check them.</li>
-        <li><strong>If masking fails, MyBot will stop.</strong> It will not fall back to the raw text.</li>
+        <li><strong>Masking will miss some names.</strong> Reply finds the names on your own list, and a few others, such as in greetings. An optional language model finds many more, but not all, and is weakest with first names in small letters. It lists other capitalized words it left in the text, so you can check them.</li>
+        <li><strong>If masking fails, Reply will stop.</strong> It will not fall back to the raw text.</li>
         <li><strong>The name mapping will stay on your computer,</strong> in <code>~/.mybot/private/</code>. The AI tool must never read that folder. The mapping will be deleted after a successful restore.</li>
-        <li><strong>Turkish suffixes will need your eye.</strong> When a restored name carries a suffix, MyBot will list the spot for you to fix.</li>
+        <li><strong>Turkish suffixes will need your eye.</strong> When a restored name carries a suffix, Reply will list the spot for you to fix.</li>
         <li><strong>Examples are sent again.</strong> They are stored masked, but your AI tool will receive them with later drafts. A name you miss once is sent each time, until you delete that file.</li>
-        <li><strong>You can delete your data.</strong> <code>wipe</code> deletes what MyBot stored on your computer, except the log and the optional name model. It cannot delete backups, or text your AI tool has received, such as a file you uploaded to an agent.</li>
-        <li><strong>A message can try to mislead the AI tool.</strong> It can hold instructions, also hidden ones. MyBot points out common ones and limits what the AI tool can do, but no tool can rule this out. Read every draft before you send it.</li>
-        <li><strong>MyBot will not send messages.</strong> Version 1 will have no Outlook or Teams connector.</li>
+        <li><strong>You can delete your data.</strong> <code>wipe</code> deletes what Reply stored on your computer, except the log and the optional name model. It cannot delete backups, or text your AI tool has received, such as a file you uploaded to an agent.</li>
+        <li><strong>A message can try to mislead the AI tool.</strong> It can hold instructions, also hidden ones. Reply points out common ones and limits what the AI tool can do, but no tool can rule this out. Read every draft before you send it.</li>
+        <li><strong>Reply will not send messages.</strong> Version 1 will have no Outlook or Teams connector.</li>
         <li><strong>Rules for the AI tool have limits.</strong> The skills tell the AI tool never to run the “You only” commands or read your private folder, and add rules where the tool allows it: Claude Code refuses the usual forms while a skill is active, Gemini CLI refuses them always, and VS Code can only ask you first. That is not a security boundary.</li>
-        <li><strong>MyBot cannot stop you from pasting the original text.</strong> An optional paste guard, off by default, catches some of these mistakes in Claude Code and Gemini CLI. GitHub Copilot has no way to block a prompt, and Microsoft 365 Copilot runs nothing on your computer. The guard can miss names, and it does not check most files.</li>
+        <li><strong>Reply cannot stop you from pasting the original text.</strong> An optional paste guard, off by default, catches some of these mistakes in Claude Code and Gemini CLI. GitHub Copilot has no way to block a prompt, and Microsoft 365 Copilot runs nothing on your computer. The guard can miss names, and it does not check most files.</li>
         <li><strong>An agent in Microsoft 365 Copilot should stay private.</strong> Everyone who can use it can get answers from the profile and the examples you uploaded.</li>
-        <li><strong>If your company blocks Python, nothing can be masked.</strong> Real names go to the AI provider, and there is no log. The skills tell the AI tool to ask for a clear yes first, to stop without one, and to start every draft with <code>Data reduction: OFF</code>. An error in MyBot is never a reason for this mode.</li>
+        <li><strong>If your company blocks Python, nothing can be masked.</strong> Real names go to the AI provider, and there is no log. The skills tell the AI tool to ask for a clear yes first, to stop without one, and to start every draft with <code>Data reduction: OFF</code>. An error in Reply is never a reason for this mode.</li>
       </ul>
       <h3>The activity log</h3>
       <p>The log stays in <code>~/.mybot/log/</code>, even if you move your profile. It records each approval, and each time new data comes in: the type of source, the AI tool, the size, the number of masked items and your answer. It never holds message text or names.</p>
@@ -1895,7 +1896,7 @@
 
     <section id="license" tabindex="-1" class="doc-section">
       <h2>License</h2>
-      <p>MyBot is under the MIT license. Copyright (c) 2026 lunacloud.</p>
+      <p>Reply is under the MIT license. Copyright (c) 2026 lunacloud.</p>
       <div class="accordion">
         <details>
           <summary><span class="summary-title">Read the full license text</span></summary>
@@ -1922,7 +1923,7 @@
 <footer class="site-footer">
   <strong class="brand-foot">
     <svg class="brand-mark" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo-mark"/></svg>
-    MyBot
+    Reply
   </strong>
   <span>In design · <a href="#license">MIT license</a> · lunacloud 2026 · Site updated: 2026-12-22</span>
 </footer>

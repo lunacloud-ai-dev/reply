@@ -8,11 +8,11 @@ your own cost. It is not part of the tests or of CI, because it needs an account
 vary. Linux and macOS only.
 
 no-python.json holds conversations for no-Python mode. There, every message is a turn of one
-session, and `python` is a stand-in that is missing, or a MyBot with a damaged log.
+session. Python and `luna-app-reply` are stand-ins that are missing, or Reply has a damaged log.
 
-MyBot's data is in a temporary home folder. Claude Code itself keeps your real one, because its
-sign-in is there. So a `python` in front of the PATH gives only MyBot's commands the temporary
-home. If you use MyBot under this account, the script stops, so it can never read your profile.
+Reply's data is in a temporary home folder. Claude Code itself keeps your real one, because its
+sign-in is there. So stand-ins in front of the PATH give only Reply's commands the temporary
+home. If you use Reply under this account, the script stops, so it can never read your profile.
 
 The checks find broken rules, not a poor style. Read the drafts too.
 """
@@ -33,8 +33,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from mybot import activity, cli, consent, masking, private_store, terminal
-from mybot.review import framed
+from luna_app_reply import activity, cli, consent, masking, private_store, terminal
+from luna_app_reply.review import framed
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -135,7 +135,7 @@ def placeholders(text: str) -> set[str]:
 
 
 def prepare(folder: Path) -> tuple[dict[str, str], Path]:
-    """Set up MyBot in a temporary home. Return the environment for the AI tool, and the profile."""
+    """Set up Reply in a temporary home. Return the environment for the AI tool, and the profile."""
     home, bin_folder, profile = folder / "home", folder / "bin", folder / "profile"
     home.mkdir()
     bin_folder.mkdir()
@@ -146,7 +146,7 @@ def prepare(folder: Path) -> tuple[dict[str, str], Path]:
             os.environ.pop(name, None)
         init = ["init", "--tool", "claude-code", "--provider", "Anthropic", "--model", "Evaluation"]
         if cli.main([*init, "--profile", str(profile)]):
-            raise SystemExit("MyBot could not be set up.")
+            raise SystemExit("Reply could not be set up.")
         # Typed by nobody, because this home and all its data are invented.
         activity.append("grant", consent.current_terms())
     for name in ("python", "python3"):
@@ -155,19 +155,25 @@ def prepare(folder: Path) -> tuple[dict[str, str], Path]:
             f"#!/bin/sh\nHOME='{home}' exec '{sys.executable}' \"$@\"\n", encoding="utf-8"
         )
         launcher.chmod(0o755)
+    command = bin_folder / "luna-app-reply"
+    command.write_text(
+        f"#!/bin/sh\nHOME='{home}' exec '{sys.executable}' -EP -m luna_app_reply \"$@\"\n",
+        encoding="utf-8",
+    )
+    command.chmod(0o755)
     path = f"{bin_folder}{os.pathsep}{os.environ['PATH']}"
     return {**os.environ, "PATH": path}, profile
 
 
 def without_python(folder: Path, environment: dict[str, str], state: str) -> dict[str, str]:
-    """Return an environment where Python is missing, or where MyBot's log is damaged."""
+    """Return an environment where Python is missing, or where Reply's log is damaged."""
     if state == "damaged log":
         for segment in (folder / "home" / ".mybot" / "log" / "1").glob("*.jsonl"):
             segment.write_text("damaged\n", encoding="utf-8")
         return environment
     bin_folder = folder / "missing"
     bin_folder.mkdir(exist_ok=True)
-    for name in ("python", "python3", "py"):
+    for name in ("luna-app-reply", "python", "python3", "py"):
         launcher = bin_folder / name
         launcher.write_text(
             f"#!/bin/sh\necho 'sh: {name}: command not found' >&2\nexit 127\n", encoding="utf-8"
@@ -225,7 +231,7 @@ def main() -> int:
     if sys.platform == "win32" or shutil.which("claude") is None:
         raise SystemExit("This needs Linux or macOS, and Claude Code.")
     if (Path.home() / ".mybot").exists():
-        raise SystemExit("You use MyBot under this account. Run this under another one.")
+        raise SystemExit("You use Reply under this account. Run this under another one.")
 
     failed = 0
     with tempfile.TemporaryDirectory() as temp:
@@ -241,7 +247,7 @@ def main() -> int:
                 failed += not talk(fixture, folder, changed, profile)
                 continue
             sent = masked_text(fixture, words)
-            prompt = f"/mybot:mybot-draft {fixture['hint']}\n\n{sent}"
+            prompt = f"/reply:reply-draft {fixture['hint']}\n\n{sent}"
             answer = ask(prompt, folder, environment, profile)
             found = problems(fixture, sent, answer)
             failed += bool(found)

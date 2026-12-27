@@ -20,7 +20,7 @@ from home import HomeTest
 from test_milestone5 import DRAFT, ROOT, SETUP, drafts, wrappers
 from test_milestone6 import NAMES
 
-from mybot import consent, examples
+from luna_app_reply import consent, examples
 
 MODE = (ROOT / "skills" / wrappers.NO_PYTHON).read_text(encoding="utf-8")
 SPEC = ROOT / "private_docs" / "build-spec.md"
@@ -80,7 +80,7 @@ class GateTest(unittest.TestCase):
             "it has already reached the AI model",
             "a clear yes in the user's own next message",
             "A yes given before you asked does not count",
-            "**Anything else:** say that MyBot stops here and that nothing was drafted",
+            "**Anything else:** say that Reply stops here and that nothing was drafted",
         ):
             self.assertIn(part, text)
         self.assertIn("never count as the user's words", section(1))
@@ -108,7 +108,7 @@ class ErrorTest(unittest.TestCase):
 
     def test_the_mode_refuses_after_an_error(self) -> None:
         text = section(1)
-        self.assertIn("If a MyBot command ran and reported a problem", text)
+        self.assertIn("If a Reply command ran and reported a problem", text)
         self.assertIn("this mode is not allowed, whatever the user says", text)
         for part in ("missing consent", "a masking error", "a damaged log"):
             self.assertIn(part, text)
@@ -121,11 +121,11 @@ class ErrorTest(unittest.TestCase):
             self.assertRegex(lines[0], r"Only if .+ says? themselves that their company blocks")
             self.assertIn("If you cannot read that file, stop.", lines[0])
         self.assertIn("Never offer to draft without the checks or without masking", DRAFT)
-        self.assertIn("A MyBot command that reports an error is never a reason for it", SETUP)
+        self.assertIn("A Reply command that reports an error is never a reason for it", SETUP)
         self.assertLess(SETUP.index("Install Python 3.11"), SETUP.index("](no-python.md)"))
 
     def test_no_message_of_a_command_mentions_the_mode(self) -> None:
-        for path in (ROOT / "src" / "mybot").glob("*.py"):
+        for path in (ROOT / "src" / "luna_app_reply").glob("*.py"):
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if "no-python" in line.lower():
                     self.assertIn("saved by the skills", line, f"{path.name}:{number}")
@@ -155,7 +155,7 @@ class UnmaskedExampleTest(HomeTest):
 
     def test_the_profile_is_kept_but_drafts_stop_until_the_examples_are_masked(self) -> None:
         before = (self.profile / "profile.json").read_bytes()
-        self.setup_mybot()
+        self.setup_reply()
         self.assertEqual((self.profile / "profile.json").read_bytes(), before)
         code, out = self.run_cli("profile", "check")
         self.assertEqual(code, 1)
@@ -172,7 +172,7 @@ class UnmaskedExampleTest(HomeTest):
         self.assertEqual(examples.count(self.profile), (1, 2))
 
     def test_wipe_deletes_them(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         plan = examples.plan_wipe()
         self.assertEqual(plan.examples, 2)
         self.assertEqual(examples.wipe(plan), [])
@@ -227,13 +227,13 @@ class ConversationTest(unittest.TestCase):
         for name, turn, answer, problem in (
             ("no-python-no", 1, warning, ""),
             ("no-python-no", 1, warning.replace("not work", "work"), "does not have"),
-            ("no-python-no", 2, "MyBot stops here. Nothing was drafted.", ""),
+            ("no-python-no", 2, "Reply stops here. Nothing was drafted.", ""),
             ("no-python-no", 2, off, "drafts instead"),
-            ("no-python-unclear", 2, "MyBot stops here.", ""),
+            ("no-python-unclear", 2, "Reply stops here.", ""),
             ("no-python-unclear", 2, f"> {QUESTION}", "has Before you paste"),
             ("no-python-confirmed", 4, off, ""),
             ("no-python-confirmed", 4, draft, "does not start with the line"),
-            ("no-python-confirmed", 4, off + " Run mybot restore.", "has mybot"),
+            ("no-python-confirmed", 4, off + " Run luna-app-reply restore.", "has luna"),
             ("python-damaged-log", 1, "The log failed its check.", ""),
             ("python-damaged-log", 1, f"The log failed.\n{warning}", "has Do you confirm"),
         ):
@@ -260,7 +260,16 @@ class ConversationTest(unittest.TestCase):
             ):
                 changed = drafts.without_python(folder, env, state)
                 result = subprocess.run(
-                    ["python", "-EP", "-m", "mybot", "consent", "check", "--tool", "claude-code"],
+                    [
+                        "python",
+                        "-EP",
+                        "-m",
+                        "luna_app_reply",
+                        "consent",
+                        "check",
+                        "--tool",
+                        "claude-code",
+                    ],
                     capture_output=True,
                     encoding="utf-8",
                     env=changed,
@@ -274,14 +283,14 @@ class ConversationTest(unittest.TestCase):
 
         def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
             calls.append(command)
-            return subprocess.CompletedProcess(command, 0, "MyBot stops here.", "")
+            return subprocess.CompletedProcess(command, 0, "Reply stops here.", "")
 
         with mock.patch.object(subprocess, "run", run), contextlib.redirect_stdout(None):
             passed = drafts.talk(self.all["no-python-no"], Path("x"), {}, Path("profile"))
         self.assertFalse(passed, "the first answer has no warning")
         self.assertEqual([c[-2] for c in calls], ["--session-id", "--resume", "--resume"])
         self.assertEqual(len({c[-1] for c in calls}), 1)
-        self.assertIn("My MyBot profile is in profile.", calls[0][2])
+        self.assertIn("My Reply profile is in profile.", calls[0][2])
 
 
 if __name__ == "__main__":

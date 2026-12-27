@@ -1,6 +1,6 @@
 """The optional name model, with small stand-ins for the model and its packages.
 
-To test the real one, set MYBOT_NAME_MODEL to a folder with its files and install the packages.
+To test the real one, set REPLY_NAME_MODEL to a folder with its files and install the packages.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from unittest import mock
 from home import HomeTest
 from test_milestone3 import CommandTest
 
-from mybot import masking, name_model
-from mybot.config import MybotError
+from luna_app_reply import masking, name_model
+from luna_app_reply.config import ReplyError
 
 CONTENT = {"model.onnx": b"model", "tokenizer.json": b"{}"}
 FILES = {name: (len(data), hashlib.sha256(data).hexdigest()) for name, data in CONTENT.items()}
@@ -141,7 +141,7 @@ class ModelTest(CommandTest):
 
     def test_missing_packages_stop_mask_and_install(self) -> None:
         self.install()
-        with mock.patch.object(name_model, "_packages", side_effect=MybotError("needs packages")):
+        with mock.patch.object(name_model, "_packages", side_effect=ReplyError("needs packages")):
             self.assertEqual(self.mask("Dün Mert aradı.", "yes")[0], 1)
             self.assertEqual(self.board, "Dün Mert aradı.")
             self.assertEqual(self.install()[0], 1)
@@ -200,10 +200,10 @@ class TrimTest(unittest.TestCase):
             self.assertEqual(masking.trim_name(name), expected)
 
 
-@unittest.skipUnless(os.environ.get("MYBOT_NAME_MODEL"), "needs the 440 MB model")
+@unittest.skipUnless(os.environ.get("REPLY_NAME_MODEL"), "needs the 440 MB model")
 class RealModelTest(HomeTest):
     def test_real_model(self) -> None:
-        source = os.environ["MYBOT_NAME_MODEL"]
+        source = os.environ["REPLY_NAME_MODEL"]
         self.assertEqual(self.run_cli("names", "install", "--from", source)[0], 0)
         names = dict(
             (name, label)

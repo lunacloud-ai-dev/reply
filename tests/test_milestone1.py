@@ -14,7 +14,7 @@ from unittest import mock
 
 from home import SETUP, HomeTest
 
-from mybot import config, profile
+from luna_app_reply import config, profile
 
 COMPLETE = {
     "schema_version": 1,
@@ -28,7 +28,7 @@ COMPLETE = {
 
 class InitTest(HomeTest):
     def test_first_run_creates_everything(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         self.assertEqual(
             json.loads(self.config.read_text(encoding="utf-8")),
             {
@@ -49,7 +49,7 @@ class InitTest(HomeTest):
         self.assertFalse(self.root.exists())
 
     def test_running_again_changes_nothing(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         self.write_profile(COMPLETE)
         before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(self.run_cli("init")[0], 0)
@@ -57,7 +57,7 @@ class InitTest(HomeTest):
         self.assertEqual(before, after)
 
     def test_changes_only_the_named_setting_and_keeps_unknown_ones(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         before = json.loads(self.config.read_text(encoding="utf-8")) | {"later": {"a": 1}}
         self.config.write_text(json.dumps(before), encoding="utf-8")
         self.assertEqual(self.run_cli("init", "--model", "Örnek 2")[0], 0)
@@ -74,7 +74,7 @@ class InitTest(HomeTest):
         synced = self.home / "synced"
         synced.mkdir()
         self.write_profile(COMPLETE, synced)
-        self.setup_mybot("--profile", str(synced))
+        self.setup_reply("--profile", str(synced))
         self.assertEqual(profile.load_profile(synced), COMPLETE)
         self.assertEqual(self.run_cli("profile", "check")[0], 0)
 
@@ -93,10 +93,10 @@ class InitTest(HomeTest):
             code, out = self.run_cli(*SETUP)
         self.assertEqual(code, 1)
         self.assertIn("No space left", out)
-        self.setup_mybot()
+        self.setup_reply()
 
     def test_a_failed_write_keeps_the_old_config(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         before = self.config.read_bytes()
         with mock.patch("os.replace", side_effect=PermissionError(13, "Denied")):
             self.assertEqual(self.run_cli("init", "--model", "Example 2")[0], 1)
@@ -107,7 +107,7 @@ class InitTest(HomeTest):
 class MovedProfileTest(HomeTest):
     def setUp(self) -> None:
         super().setUp()
-        self.setup_mybot()
+        self.setup_reply()
         self.write_profile(COMPLETE)
         self.moved = self.home / "Eşitlenen klasör" / "mybot"
         self.moved.parent.mkdir()
@@ -151,7 +151,7 @@ class ProfileLocationTest(HomeTest):
                 self.assertFalse(self.root.exists())
 
     def test_link_to_private_is_refused(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         link = self.home / "link"
         try:
             link.symlink_to(self.root / "private", target_is_directory=True)
@@ -161,7 +161,7 @@ class ProfileLocationTest(HomeTest):
         self.assertIn("must be separate", self.run_cli("init", "--profile", str(link))[1])
 
     def test_hand_edited_config_is_checked_too(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         data = json.loads(self.config.read_text(encoding="utf-8"))
         cases = {"~/.mybot/private": "must be separate", "profile": "must be a full path"}
         for value, message in cases.items():
@@ -175,14 +175,14 @@ class ProfileLocationTest(HomeTest):
     def test_folders_are_limited_to_the_user_on_posix(self) -> None:
         (self.root / "private").mkdir(parents=True)
         os.chmod(self.root / "private", 0o755)
-        self.setup_mybot()
+        self.setup_reply()
         for folder in (self.root, self.root / "private", self.root / "log"):
             self.assertEqual(stat.S_IMODE(folder.stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE(self.config.stat().st_mode), 0o600)
 
     @unittest.skipUnless(sys.platform == "win32", "Windows access list")
     def test_folders_are_limited_to_the_user_on_windows(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         saved = self.home / "acl.txt"
         subprocess.run(
             ["icacls", str(self.root / "private"), "/save", str(saved)],
@@ -201,17 +201,17 @@ class BrokenConfigTest(HomeTest):
         code, out = self.run_cli("profile", "check")
         self.assertEqual(code, 1)
         self.assertIn("not set up yet", out)
-        self.assertIn("python -EP -m mybot init", out)
+        self.assertIn("luna-app-reply init", out)
 
     def test_broken_config_is_explained_and_never_overwritten(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         good = json.loads(self.config.read_text(encoding="utf-8"))
         cases: list[tuple[bytes, str]] = [
             (b"", "line 1"),
             (b'{"config_version": 1,', "not valid JSON"),
             (b"[]", "JSON object"),
             ('{"model": "ş"}'.encode("cp1254"), "UTF-8"),
-            (json.dumps(good | {"config_version": 2}).encode(), "Update MyBot"),
+            (json.dumps(good | {"config_version": 2}).encode(), "Update Reply"),
             (json.dumps(good | {"config_version": True}).encode(), "config_version"),
             (json.dumps({"config_version": 1}).encode(), '"model" is missing'),
             (json.dumps(good | {"tool": "other"}).encode(), "must be one of"),
@@ -227,7 +227,7 @@ class BrokenConfigTest(HomeTest):
                     self.assertEqual(self.config.read_bytes(), content)
 
     def test_config_saved_by_windows_notepad_is_accepted(self) -> None:
-        self.setup_mybot()
+        self.setup_reply()
         self.config.write_bytes(b"\xef\xbb\xbf" + self.config.read_bytes())
         self.assertEqual(self.run_cli("init")[0], 0)
 
@@ -235,7 +235,7 @@ class BrokenConfigTest(HomeTest):
 class ProfileCheckTest(HomeTest):
     def setUp(self) -> None:
         super().setUp()
-        self.setup_mybot()
+        self.setup_reply()
 
     def test_new_profile_lists_what_setup_must_ask(self) -> None:
         code, out = self.run_cli("profile", "check")
@@ -250,7 +250,7 @@ class ProfileCheckTest(HomeTest):
         self.assertNotIn("Işıl", out)
 
     def test_schema_versions(self) -> None:
-        for version, message in ((2, "Update MyBot"), (None, "schema_version"), ("1", "whole")):
+        for version, message in ((2, "Update Reply"), (None, "schema_version"), ("1", "whole")):
             with self.subTest(version=version):
                 self.write_profile(COMPLETE | {"schema_version": version})
                 code, out = self.run_cli("profile", "check")
@@ -293,7 +293,7 @@ class ModuleTest(HomeTest):
     def test_runs_as_a_module_with_piped_output(self) -> None:
         folder = str(self.home / "Şirket İçi")
         result = subprocess.run(
-            [sys.executable, "-EP", "-m", "mybot", *SETUP, "--profile", folder],
+            [sys.executable, "-EP", "-m", "luna_app_reply", *SETUP, "--profile", folder],
             capture_output=True,
             encoding="utf-8",
         )
