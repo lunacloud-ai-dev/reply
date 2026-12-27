@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 # "mybot" on PyPI belongs to someone else, so the package has its own name.
-# The import name and the command stay `python -EP -m mybot`.
+# The import name stays `mybot`. There is no entry point here, because pip would make a command
+# that starts Python without -EP. `python -EP -m mybot command install` makes `luna-app-reply`.
 name = "lunacloud-mybot"
 dynamic = ["version"]
 description = "Drafts replies to email and chat messages (e.g., Teams) in your own style. You review and send every message."
@@ -15,7 +16,7 @@ license-files = ["LICENSE", "src/mybot/vendor/promptsuite/LICENSE"]
 dependencies = []
 
 [project.optional-dependencies]
-# The model that finds names. It is downloaded once by `python -EP -m mybot names install`.
+# The model that finds names. It is downloaded once by `luna-app-reply names install`.
 names = ["onnxruntime>=1.17,<2", "tokenizers>=0.15,<1"]
 dev = ["ruff>=0.6", "mypy>=1.10"]
 

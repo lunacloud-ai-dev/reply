@@ -50,7 +50,7 @@ def locked() -> Iterator[None]:
         try:
             stack.enter_context(filelock.locked(config.private_dir() / ".lock", timeout=10))
         except TimeoutError as exc:
-            raise MybotError("Another MyBot command is using these files. Try again.") from exc
+            raise MybotError("Another Reply command is using these files. Try again.") from exc
         yield
 
 
@@ -68,7 +68,7 @@ def _read_words() -> dict[str, Any]:
     if version is None or not config.is_version(version):
         raise MybotError(f'{shown}: "mask_words_version" is missing or is not a whole number.')
     if version > _VERSION:
-        raise MybotError(f"{shown} was written by a newer version of MyBot. Update MyBot.")
+        raise MybotError(f"{shown} was written by a newer version of Reply. Update Reply.")
     problems = []
     for name, entries in data.items():
         if name == "mask_words_version":

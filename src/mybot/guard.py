@@ -53,8 +53,8 @@ def problem(data: bytes, event: str) -> str | None:
         return None
     found = ", ".join(f"{kind}: {number}" for kind, number in kinds.items())
     return (
-        f"The MyBot paste guard blocked this prompt. Found: {found}. Nothing was sent to the AI "
-        "model. Run `python -EP -m mybot mask` in your own terminal and paste the masked text."
+        f"The Reply paste guard blocked this prompt. Found: {found}. Nothing was sent to the AI "
+        "model. Run `luna-app-reply mask` in your own terminal and paste the masked text."
     )
 
 
@@ -64,7 +64,7 @@ def run(tool: str) -> int:
         reason = problem(sys.stdin.buffer.read(), EVENTS[tool])
     except BaseException as exc:  # Also Ctrl+C and a lack of memory. Nothing may pass.
         why = str(exc) if isinstance(exc, MybotError) else f"{type(exc).__name__}."
-        reason = f"The MyBot paste guard could not check this prompt, so it is blocked. {why}"
+        reason = f"The Reply paste guard could not check this prompt, so it is blocked. {why}"
     answer: dict[str, Any] = {}
     if reason:
         answer = {"decision": "block", "reason": reason}

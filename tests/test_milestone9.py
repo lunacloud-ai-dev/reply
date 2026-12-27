@@ -268,7 +268,7 @@ class ReminderTest(ExportTest):
     def setUp(self) -> None:
         super().setUp()
         self.grant()
-        # As MyBot stores them, because `profile check` reports examples that were never masked.
+        # As Reply stores them, because `profile check` reports examples that were never masked.
         self.put("boss", "1a2b3c4d5e6f7081.md", "Hi [PERSON], it is done.")
         self.put("friend", "decision-2b3c4d5e6f708192.md", "I told [PERSON] no.")
 
@@ -486,12 +486,12 @@ class InstructionsTest(unittest.TestCase):
                 self.assertIn(part, text)
 
     def test_the_user_masks_first(self) -> None:
-        self.assertLess(NORMAL.index("python -EP -m mybot mask"), NORMAL.index("## Steps"))
+        self.assertLess(NORMAL.index("luna-app-reply mask"), NORMAL.index("## Steps"))
         for part in (
             "Never ask for the original message",
             "never offer to draft without `mask`",
             "already reached the AI model",
-            "python -EP -m mybot restore",
+            "luna-app-reply restore",
             "Never say that it is complete or guaranteed",
             export.FILE_NAME,
             export.COMMAND,

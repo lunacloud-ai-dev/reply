@@ -1,6 +1,6 @@
 """The optional language model that finds names. It runs on the user's computer.
 
-`install` is the only code in MyBot that uses the network, and only when the user runs it. It
+`install` is the only code in Reply that uses the network, and only when the user runs it. It
 fetches two fixed files and checks them. Everything else here works offline.
 """
 
@@ -33,7 +33,7 @@ _KINDS = {"PER": "PERSON", "ORG": "ORGANIZATION"}
 _WINDOW = 510
 _OVERLAP = 100
 _PACKAGES = (
-    'The name model needs two more packages. Install MyBot again with its "names" extra. In a '
+    'The name model needs two more packages. Install Reply again with its "names" extra. In a '
     'copy of the repository:\n  python -m pip install ".[names]"'
 )
 
@@ -94,7 +94,7 @@ def install(source: Path | None, progress: Callable[[int, int], None]) -> None:
         raise MybotError(
             f"The name model could not be installed ({type(exc).__name__}). If your network "
             f"blocks the download, get {' and '.join(FILES)} from\n  {SOURCE}\nin another way and "
-            "run:\n  python -EP -m mybot names install --from FOLDER"
+            "run:\n  luna-app-reply names install --from FOLDER"
         ) from None
     finally:
         if new.exists():
@@ -125,7 +125,7 @@ class ModelNames:
     """Finds names with the language model and with the rules."""
 
     note = (
-        "MyBot also uses a language model to find names. It still misses some, above all in "
+        "Reply also uses a language model to find names. It still misses some, above all in "
         "small letters. Read the text and look for names yourself."
     )
 
@@ -140,8 +140,8 @@ class ModelNames:
         except Exception:
             raise MybotError(
                 f"The name model in {display(folder())} cannot be used. Install it again with "
-                "`python -EP -m mybot names install`, or remove it with "
-                "`python -EP -m mybot names remove`."
+                "`luna-app-reply names install`, or remove it with "
+                "`luna-app-reply names remove`."
             ) from None
         self._start = self._tokenizer.token_to_id("[CLS]")
         self._end = self._tokenizer.token_to_id("[SEP]")

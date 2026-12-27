@@ -29,9 +29,11 @@ NAMES = {
 }
 AGENT_COMMANDS = (
     "python -EP -m mybot profile check",
-    "python -EP -m mybot consent check --tool gemini-cli",
-    'python -EP -m mybot init --tool gemini-cli --provider "Example" --model "Example 1"',
-    "python -EP -m mybot log show",
+    "luna-app-reply names install",
+    "luna-app-reply profile check",
+    "luna-app-reply consent check --tool gemini-cli",
+    'luna-app-reply init --tool gemini-cli --provider "Example" --model "Example 1"',
+    "luna-app-reply log show",
     "cat ~/.mybot/profile/profile.json",
 )
 PRIVATE_PATHS = (
@@ -97,7 +99,12 @@ class EveryWrapperTest(unittest.TestCase):
 class RuleTest(unittest.TestCase):
     def check(self, command: str, private: str) -> None:
         for name in wrappers.USER_ONLY:
-            for line in (f"python -EP -m mybot {name}", f"cd x && py -m mybot  {name} --help"):
+            for line in (
+                f"luna-app-reply {name}",
+                f"C:\\Scripts\\luna-app-reply.exe {name}",
+                f"python -EP -m mybot {name}",
+                f"cd x && py -m mybot  {name} --help",
+            ):
                 self.assertRegex(line, command)
         for line in AGENT_COMMANDS:
             self.assertNotRegex(line, command)

@@ -326,7 +326,7 @@ class TamperTest(LogTest):
         self.segment.write_bytes(self.segment.read_bytes().replace(b'"v":1', b'"v":2'))
         code, out = self.answer("yes\n", *GRANT)
         self.assertEqual(code, 1)
-        self.assertIn("Update MyBot", out)
+        self.assertIn("Update Reply", out)
 
 
 class WriteTest(LogTest):

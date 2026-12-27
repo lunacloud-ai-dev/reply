@@ -67,7 +67,7 @@ def open_terminal() -> Iterator[Terminal]:
         keyboard = open("CONIN$" if os.name == "nt" else "/dev/tty", encoding="utf-8")
     except OSError as exc:
         raise MybotError(
-            "MyBot cannot read your keyboard here. Run it in your own terminal."
+            "Reply cannot read your keyboard here. Run it in your own terminal."
         ) from exc
     with keyboard:
         yield Terminal(keyboard)

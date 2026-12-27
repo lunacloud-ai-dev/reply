@@ -3,10 +3,10 @@
 
 [[rule]]
 toolName = "run_shell_command"
-commandRegex = '.*(\bmybot\s+(mask|restore|add-example|learn|compact|wipe|export|consent\s+grant|consent\s+revoke|log\s+anchor|log\s+export|log\s+reindex)\b|\b(from|import)\s+mybot\b)'
+commandRegex = '.*(\b(mybot|luna-app-reply(\.exe)?)\s+(mask|restore|add-example|learn|compact|wipe|export|consent\s+grant|consent\s+revoke|log\s+anchor|log\s+export|log\s+reindex)\b|\b(from|import)\s+mybot\b)'
 decision = "deny"
 priority = 999
-denyMessage = "Only the user may run this MyBot command, in a separate terminal."
+denyMessage = "Only the user may run this Reply command, in a separate terminal."
 
 [[rule]]
 toolName = [
@@ -22,4 +22,4 @@ toolName = [
 argsPattern = '\.mybot\W+private'
 decision = "deny"
 priority = 999
-denyMessage = "This MyBot folder holds real names. AI tools must not open it."
+denyMessage = "This Reply folder holds real names. AI tools must not open it."

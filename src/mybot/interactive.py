@@ -15,7 +15,7 @@ from mybot import config, consent, export, masking, private_store, profile
 from mybot.config import MybotError, display
 from mybot.terminal import Terminal
 
-COMMAND = "python -EP -m mybot init --interactive"
+COMMAND = "luna-app-reply init --interactive"
 _STOPPED = f"Setup stopped. To continue, run:\n  {COMMAND}"
 # What to suggest for a tool. The others have a setup skill that knows its own model.
 _SUGGESTED = {"m365": ("Microsoft", "Microsoft 365 Copilot")}
@@ -58,7 +58,7 @@ def ask_settings(user: Terminal, changes: dict[str, Any]) -> None:
             "Which AI tool does your company policy allow for work messages? If you do not know, "
             "press Enter to stop, and find out first.\n"
             f"Type one of: {', '.join(config.TOOLS)}. For Microsoft 365 Copilot, type m365. "
-            "MyBot supports claude-code. The others are experimental, never tried signed in.",
+            "Reply supports claude-code. The others are experimental, never tried signed in.",
             lambda text: None if text in config.TOOLS else "is not one of these tools",
         )
     for name, question, suggested in zip(
@@ -81,7 +81,7 @@ def ask_settings(user: Terminal, changes: dict[str, Any]) -> None:
 
         changes["profile_path"] = _ask(
             user,
-            "In which folder should MyBot keep your profile? Give a full path. Press Enter for: "
+            "In which folder should Reply keep your profile? Give a full path. Press Enter for: "
             f"{config.DEFAULT_PROFILE}",
             unusable,
             config.DEFAULT_PROFILE,
@@ -133,7 +133,7 @@ def ask_profile(user: Terminal, folder: Path) -> None:
         # Asked before consent, because a later change needs new consent.
         if "document" not in profile.data_sources(data) and _yes(
             user,
-            "Besides email and chat messages, do you also want to give MyBot documents as sources?",
+            "Besides email and chat messages, do you also want to give Reply documents as sources?",
         ):
             save(data_sources=[*data["data_sources"], "document"])
         answer = _ask(
@@ -164,7 +164,7 @@ def ask_profile(user: Terminal, folder: Path) -> None:
         )
         answer = _ask(
             user,
-            "On which topics should MyBot never draft a position? Press Enter for the default: HR "
+            "On which topics should Reply never draft a position? Press Enter for the default: HR "
             "and performance, pricing and contracts, delivery date commitments, and conflicts.\n"
             "Or type your own list with commas, such as: hr, pricing, legal. For no topics, type: "
             "none",
@@ -189,15 +189,15 @@ def next_steps(user: Terminal, settings: config.Config) -> None:
     folder = display(settings.profile_dir)
     steps = [
         f"Open {display(private_store.words_path())} in a text editor and add the names of "
-        "people, customers and projects. MyBot misses most names that are not on this list.",
+        "people, customers and projects. Reply misses most names that are not on this list.",
     ]
     try:
         consent.check(settings.tool)
     except MybotError:
-        steps.append("Read the warning and give your consent: python -EP -m mybot consent grant")
+        steps.append("Read the warning and give your consent: luna-app-reply consent grant")
     steps += [
         "Add about 5 of your real replies for each audience. Copy one, then run:\n"
-        "     python -EP -m mybot add-example --audience ID",
+        "     luna-app-reply add-example --audience ID",
         "Add 3 to 5 past decisions with your reasoning in the same way, with --decision.",
         f"If you want, write your own rules in {folder}, in a text file named rules.md. Without "
         "it, the AI tool uses your examples only.",

@@ -1,6 +1,6 @@
 {
   "name": "mybot",
-  "displayName": "MyBot",
+  "displayName": "Reply",
   "version": "0.1.0",
   "description": "Drafts replies to email and chat messages (e.g., Teams) in your own style. You review and send every message.",
   "author": {

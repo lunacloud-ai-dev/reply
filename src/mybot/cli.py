@@ -1,4 +1,4 @@
-"""Commands. Run them as `python -EP -m mybot <command>`."""
+"""Commands. Run them as `luna-app-reply <command>`."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from mybot import (
     export,
     injection,
     interactive,
+    launcher,
     logview,
     masking,
     name_model,
@@ -175,7 +176,7 @@ def _consent_grant(args: argparse.Namespace) -> int:
         print("The current log failed its check:")
         for problem in state.problems:
             print(f"  - {problem}")
-        print("It is kept as it is. If you give consent now, MyBot starts a new log.\n")
+        print("It is kept as it is. If you give consent now, Reply starts a new log.\n")
     print(f"Data sources: {', '.join(terms['data_sources'])}\n")
     if not _confirmed(terms["warning_text"]):
         print("No consent was given. Nothing was logged.")
@@ -206,7 +207,7 @@ def _consent_revoke(args: argparse.Namespace) -> int:
         print("Your consent is unchanged.")
         return 1
     note = activity.append("revoke", grant)
-    print("Your consent is withdrawn. MyBot will not draft until you give it again.")
+    print("Your consent is withdrawn. Reply will not draft until you give it again.")
     _show_notes([note])
     return 0
 
@@ -322,7 +323,7 @@ def _copy(text: str) -> None:
         raise MybotError(f"Nothing was copied: {exc}.") from exc
 
 
-CLEARED = "(MyBot cleared the clipboard, because it held text that was not masked.)"
+CLEARED = "(Reply cleared the clipboard, because it held text that was not masked.)"
 
 
 def _run_check(
@@ -345,7 +346,7 @@ def _clear_clipboard(raw: str) -> None:
     try:
         if clipboard.read_clipboard() == raw:
             clipboard.write_clipboard(CLEARED)
-            print("Your clipboard held the original text, so MyBot cleared it.")
+            print("Your clipboard held the original text, so Reply cleared it.")
     except clipboard.ClipboardError:
         print(
             "WARNING: your clipboard may still hold the original text. Do not paste it. Copy "
@@ -426,7 +427,7 @@ def _store_example(args: argparse.Namespace) -> int:
         if not _run_check(check.run, store, [part.text for part in parts], inputs):
             print("Nothing was stored.")
             return 1
-    print("Stored. MyBot can use it for your next drafts.")
+    print("Stored. Reply can use it for your next drafts.")
     _show_notes([export.reminder(config.load_config())])
     return 0
 
@@ -492,7 +493,7 @@ def _wipe(args: argparse.Namespace) -> int:
             for warning in plan.warnings:
                 print(f"  - {warning}")
             return 0
-        user.show("This deletes your MyBot data:")
+        user.show("This deletes your Reply data:")
         for folder in plan.profiles:
             user.show(f"  - the profile in {display(folder)}")
         user.show(f"  - {plan.examples} examples")
@@ -505,13 +506,13 @@ def _wipe(args: argparse.Namespace) -> int:
             f"\nIt keeps the consent and activity log in {display(config.log_dir())}, its key and "
             "any anchor setting. The log holds no message text and no names. Other files in "
             "your profile folder also stay.\n"
-            "MyBot cannot delete copies elsewhere, such as backups, or what your AI tool received, "
+            "Reply cannot delete copies elsewhere, such as backups, or what your AI tool received, "
             "such as a file you uploaded to an agent."
         )
         if name_model.folder().exists():
             user.show(
                 "The optional name model stays. It holds none of your data. To delete it, run "
-                "`python -EP -m mybot names remove`."
+                "`luna-app-reply names remove`."
             )
         for warning in plan.warnings:
             user.show(f"\nWARNING: {warning}")
@@ -537,12 +538,12 @@ def _wipe(args: argparse.Namespace) -> int:
         left = examples.wipe(plan)
     _show_notes([note])
     if left:
-        print("Not everything is deleted. These are links, are in use, or are not from MyBot:")
+        print("Not everything is deleted. These are links, are in use, or are not from Reply:")
         for path in left:
             print(f"  - {display(path)}")
         print("Delete them yourself if you do not need them.")
         return 1
-    print("Your MyBot data is deleted. To use MyBot again, run init and give new consent.")
+    print("Your Reply data is deleted. To use Reply again, run init and give new consent.")
     print("If you use the paste guard, turn it off now. Without a mask-word file it blocks all.")
     return 0
 
@@ -558,7 +559,7 @@ def _restore(args: argparse.Namespace) -> int:
         if not result.used:
             if result.unknown:
                 raise MybotError(
-                    f"MyBot has no names for {', '.join(result.unknown)}. They were restored "
+                    f"Reply has no names for {', '.join(result.unknown)}. They were restored "
                     "before, or are older than 7 days. Nothing was copied."
                 )
             raise MybotError("The text has no placeholders. Nothing was copied.")
@@ -597,7 +598,7 @@ def _restore(args: argparse.Namespace) -> int:
             problem = True
         if result.unknown:
             problem = True
-            print(f"Not restored, because MyBot has no name for them: {', '.join(result.unknown)}")
+            print(f"Not restored, because Reply has no name for them: {', '.join(result.unknown)}")
         unused = [
             f"{key} ({name})"
             for mapping in mine
@@ -607,7 +608,7 @@ def _restore(args: argparse.Namespace) -> int:
         if unused:
             print(f"In the message, but not in the draft: {', '.join(unused)}")
         if problem:
-            print("The names are kept for another try. MyBot deletes them after 7 days.")
+            print("The names are kept for another try. Reply deletes them after 7 days.")
             return 1
         mine[0].delete()
     return 0
@@ -617,7 +618,7 @@ def _names_install(args: argparse.Namespace) -> int:
     source = Path(args.source).expanduser() if args.source else None
     if source is None:
         print(f"Downloading {name_model.MODEL} (440 MB) from huggingface.co.")
-        print("This is the only time MyBot uses the network. It sends none of your data.")
+        print("This is the only time Reply uses the network. It sends none of your data.")
     shown = -1
 
     def progress(done: int, total: int) -> None:
@@ -638,6 +639,19 @@ def _names_remove(args: argparse.Namespace) -> int:
     return 0
 
 
+def _command_install(args: argparse.Namespace) -> int:
+    target = launcher.install()
+    print(f"The command {launcher.NAME} is installed: {display(target)}")
+    _show_notes([launcher.path_note(target)])
+    return 0
+
+
+def _command_remove(args: argparse.Namespace) -> int:
+    removed = launcher.remove()
+    print("The command is removed." if removed else "There is no command to remove.")
+    return 0
+
+
 def _days(text: str) -> int:
     # The upper limit keeps the date calculation in range.
     if not (text.isascii() and text.isdigit() and 1 <= int(text) <= 36500):
@@ -647,11 +661,13 @@ def _days(text: str) -> int:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="python -EP -m mybot",
+        prog=launcher.NAME,
         description="Drafts replies in your own style. You review and send every message.",
+        epilog=f"If your terminal does not find {launcher.NAME}, write `{launcher.LONG_FORM}` "
+        "instead. Never leave out -EP.",
         allow_abbrev=False,
     )
-    parser.add_argument("--version", action="version", version=f"MyBot {__version__}")
+    parser.add_argument("--version", action="version", version=f"Reply {__version__}")
     commands = parser.add_subparsers(title="commands", required=True, metavar="COMMAND")
 
     init = commands.add_parser(
@@ -691,6 +707,7 @@ def _parser() -> argparse.ArgumentParser:
     _add_consent(commands)
     _add_masking(commands)
     _add_names(commands)
+    _add_command(commands)
     _add_examples(commands)
     out = _add(
         commands,
@@ -775,7 +792,7 @@ def _add_names(commands: Any) -> None:
         group,
         "install",
         _names_install,
-        "Download the model once (440 MB) and check it. MyBot then uses it offline.",
+        "Download the model once (440 MB) and check it. Reply then uses it offline.",
     )
     install.add_argument(
         "--from",
@@ -784,6 +801,17 @@ def _add_names(commands: Any) -> None:
         help="copy the model files from this folder instead of downloading them",
     )
     _add(group, "remove", _names_remove, "Delete the model.")
+
+
+def _add_command(commands: Any) -> None:
+    group = _group(commands, "command", f"install or remove the command {launcher.NAME}")
+    _add(
+        group,
+        "install",
+        _command_install,
+        f"Make {launcher.NAME} for this Python. Repeat it after you install another Python.",
+    )
+    _add(group, "remove", _command_remove, "Delete it. Do this before you uninstall Reply.")
 
 
 def _add_examples(commands: Any) -> None:
@@ -863,10 +891,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         result: int = args.run(args)
         return result
     except MybotError as exc:
-        print(f"MyBot: {exc}", file=sys.stderr)
+        print(f"Reply: {exc}", file=sys.stderr)
     except OSError as exc:
         where = f" {display(Path(exc.filename))}" if isinstance(exc.filename, str) else ""
-        print(f"MyBot: cannot use{where}: {exc.strerror or 'unknown error'}", file=sys.stderr)
+        print(f"Reply: cannot use{where}: {exc.strerror or 'unknown error'}", file=sys.stderr)
     except KeyboardInterrupt:
         print("\nStopped.", file=sys.stderr)
     return 1

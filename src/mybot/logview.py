@@ -211,7 +211,7 @@ def _markdown_text(text: str) -> str:
 
 def report_markdown(state: LogState) -> str:
     summary, stats, rows = _report_parts(state)
-    lines = ["# MyBot consent and activity log", "", LIMITS, "", "## Check", ""]
+    lines = ["# Reply consent and activity log", "", LIMITS, "", "## Check", ""]
     lines += [f"- {_markdown_text(line)}" for line in summary]
     lines += ["", "## Totals", ""]
     lines += [f"- {_markdown_text(line.strip())}" for line in stats]
@@ -235,7 +235,7 @@ def report_html(state: LogState) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MyBot consent and activity log</title>
+<title>Reply consent and activity log</title>
 <style>
 :root {{ color-scheme: light dark; }}
 body {{ margin: 2rem auto; padding: 0 1rem; max-width: 70rem;
@@ -247,7 +247,7 @@ th, td {{ padding: .4rem .6rem; border-bottom: 1px solid #8886;
 </style>
 </head>
 <body>
-<h1>MyBot consent and activity log</h1>
+<h1>Reply consent and activity log</h1>
 <p>{html.escape(LIMITS)}</p>
 <h2>Check</h2>
 <ul>{items(summary)}</ul>

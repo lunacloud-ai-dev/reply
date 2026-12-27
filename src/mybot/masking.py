@@ -1,6 +1,6 @@
 """Find sensitive items in text, replace them with placeholders, and put them back.
 
-`mask` is the only function that masks. Every way to bring text into MyBot goes through it.
+`mask` is the only function that masks. Every way to bring text into Reply goes through it.
 It is a helper: it can miss names, which is why the user reads the result before every send.
 
 Nothing here reads or writes files, and no error message quotes the text.
@@ -391,7 +391,7 @@ class RuleNames:
     """Finds a few names from greetings, titles and company endings. It misses most names."""
 
     note = (
-        "MyBot has no language model for names. It finds the names on your list and a few others, "
+        "Reply has no language model for names. It finds the names on your list and a few others, "
         "such as in greetings. Read the text and look for names yourself."
     )
 
@@ -651,7 +651,7 @@ def mask(
         skeleton = Skeleton(text)
         spans = [s for word in all_words for s in _word_spans(text, skeleton, word, spelling)]
         spans += _pattern_spans(text)
-        # A placeholder that is already in the text would be mixed up with one of MyBot's own.
+        # A placeholder that is already in the text would be mixed up with one of Reply's own.
         for m in _PLACEHOLDER.finditer(skeleton.folded):
             start, end = skeleton.span(*m.span())
             label = _standard(m[0]).rpartition("_")[0]
@@ -812,7 +812,7 @@ def replace_unnumbered(text: str, old: str, new: str) -> str:
 def count_found(text: str, words: Sequence[Word]) -> dict[str, int]:
     """Count the different items of each label, without replacing anything.
 
-    MyBot's own placeholders do not count, not even if "Person" is a mask word.
+    Reply's own placeholders do not count, not even if "Person" is a mask word.
     """
     text = clean(text)
     skeleton = Skeleton(text)

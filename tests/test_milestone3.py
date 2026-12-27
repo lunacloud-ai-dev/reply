@@ -327,8 +327,8 @@ class CommandTest(LogTest):
 
 # The lines around a text, with the same code at both ends.
 FRAME = re.compile(
-    r"--- MyBot (?P<code>[0-9a-f]{8}): text 1 of 1, \w+ ---\n(?P<text>.*)\n"
-    r"--- MyBot (?P=code): end ---",
+    r"--- Reply (?P<code>[0-9a-f]{8}): text 1 of 1, \w+ ---\n(?P<text>.*)\n"
+    r"--- Reply (?P=code): end ---",
     re.S,
 )
 
@@ -463,13 +463,13 @@ class MaskCommandTest(CommandTest):
         note.write_text("Priya owns Kestrel.", encoding="utf-16")
         code, out = self.mask("Ask Priya.", "yes", args=["--document", str(note)])
         self.assertEqual(code, 0, out)
-        code = self.board[len("--- MyBot ") :][:8]
+        code = self.board[len("--- Reply ") :][:8]
         self.assertRegex(code, "^[0-9a-f]{8}$")
         self.assertEqual(
             self.board,
-            f"--- MyBot {code}: text 1 of 2, email ---\nAsk PERSON_1.\n\n"
-            f"--- MyBot {code}: text 2 of 2, document ---\nPERSON_1 owns PROJECT_1.\n"
-            f"--- MyBot {code}: end ---",
+            f"--- Reply {code}: text 1 of 2, email ---\nAsk PERSON_1.\n\n"
+            f"--- Reply {code}: text 2 of 2, document ---\nPERSON_1 owns PROJECT_1.\n"
+            f"--- Reply {code}: end ---",
         )
         self.assertEqual([c["source"] for c in self.checks()], ["email", "document"])
         self.assertEqual(self.checks()[1]["masked_items"], {"PERSON": 1, "PROJECT": 1})

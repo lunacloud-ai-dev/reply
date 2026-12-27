@@ -4,11 +4,11 @@ Each file lists exact versions with their hashes, so an installation stops if a 
 
 | File | For |
 |---|---|
-| `build.txt` | building MyBot |
+| `build.txt` | building Reply |
 | `dev.txt` | lint and type checks |
 | `names.txt` | the optional name model |
 
-MyBot itself needs no other package. To install it with locked versions, from the repository folder:
+Reply itself needs no other package. To install it with locked versions, from the repository folder:
 
 ```sh
 python -m pip install --require-hashes -r requirements/build.txt -r requirements/names.txt

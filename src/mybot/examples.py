@@ -7,7 +7,7 @@ Layout inside the profile folder:
 
 The id is random, so a file name says nothing about the text.
 
-A wipe deletes only files with names that MyBot gives, because the profile may share its folder
+A wipe deletes only files with names that Reply gives, because the profile may share its folder
 with other files. It never goes through a link. Whatever is left is listed for the user.
 """
 
@@ -66,9 +66,9 @@ def _sent(folder: Path) -> Iterator[tuple[Path, str]]:
 
 
 def _shown(path: Path) -> str:
-    """Name a file only if MyBot named it, because another name can hold a real one."""
+    """Name a file only if Reply named it, because another name can hold a real one."""
     known = path.name in ("profile.json", "rules.md") or re.fullmatch(_EXAMPLE, path.name)
-    return path.name if known else "a file that MyBot did not make"
+    return path.name if known else "a file that Reply did not make"
 
 
 def problems(folder: Path) -> list[str]:
@@ -95,7 +95,7 @@ def problems(folder: Path) -> list[str]:
             found.append(f"{name} has {hidden} hidden characters")
     if foreign:
         found.append(
-            f"files in the examples folder that MyBot did not make: {foreign}. They were never "
+            f"files in the examples folder that Reply did not make: {foreign}. They were never "
             "masked. Add each one with add-example in your own terminal, then delete it"
         )
     return found
@@ -103,7 +103,7 @@ def problems(folder: Path) -> list[str]:
 
 def suspicious(folder: Path) -> list[str]:
     """Name the files that may hold instructions for the AI tool."""
-    # MyBot's own words, such as rules.md, are normal in the rules of the user.
+    # Reply's own words, such as rules.md, are normal in the rules of the user.
     return [
         _shown(path)
         for path, text in _sent(folder)
@@ -211,16 +211,16 @@ def plan_wipe() -> WipePlan:
         )
     except (KeyError, OSError, MybotError):
         plan.warnings.append(
-            "MyBot cannot read from config.json where your profile is. If you moved it, delete "
+            "Reply cannot read from config.json where your profile is. If you moved it, delete "
             "that folder yourself."
         )
     else:
         # Without this file, the folder may hold something else by now.
         if not os.path.lexists(profile.profile_file(moved)):
             plan.warnings.append(
-                f"There is no MyBot profile in {display(moved)}. If you moved it, delete that "
+                f"There is no Reply profile in {display(moved)}. If you moved it, delete that "
                 "folder yourself, or stop here and run:\n"
-                "    python -EP -m mybot init --profile NEW_FOLDER"
+                "    luna-app-reply init --profile NEW_FOLDER"
             )
         elif moved not in plan.profiles:
             plan.profiles.append(moved)
@@ -275,7 +275,7 @@ def _remaining(plan: WipePlan) -> list[Path]:
     left += [path for path in private.iterdir() if path.name not in ("log", ".lock")]
     for folder in plan.profiles:
         if folder != (home / "profile").resolve():
-            # Only the names MyBot uses. The user's other files there are none of its business.
+            # Only the names Reply uses. The user's other files there are none of its business.
             names = ("examples", "rules.md", "profile.json")
             left += [folder / name for name in names if os.path.lexists(folder / name)]
     return sorted(left)

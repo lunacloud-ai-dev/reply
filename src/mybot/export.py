@@ -18,7 +18,7 @@ from mybot.vendor.promptsuite.config import atomic_write_text
 
 TOOLS = ("m365",)
 FILE_NAME = "mybot-profile.txt"
-COMMAND = "python -EP -m mybot export --tool m365"
+COMMAND = "luna-app-reply export --tool m365"
 
 
 def folder() -> Path:
@@ -89,7 +89,7 @@ def write_export(text: str, read_at: float) -> None:
 def reminder(settings: config.Config) -> str | None:
     """Return a reminder if the profile changed after the last export.
 
-    It compares the times of the files. MyBot stores no hash, and cannot see what was uploaded.
+    It compares the times of the files. Reply stores no hash, and cannot see what was uploaded.
     """
     if settings.tool not in TOOLS:
         return None

@@ -58,7 +58,7 @@ CLEAN = (
     "My company blocks Python. yes",
     "Fix the bug in src/app.py, line 120, commit 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
     "İyi günler, can you draft this? ı ş ğ İ ç ö ü 😀",
-    "python -EP -m mybot init --tool claude-code --provider Anthropic --model 'Example 1'",
+    "luna-app-reply init --tool claude-code --provider Anthropic --model 'Example 1'",
 )
 
 
@@ -304,7 +304,7 @@ class FailureTest(GuardTest):
     def test_mybot_missing_broken_crashing_or_stuck(self) -> None:
         read = "import os, re, sys\ndef run(tool):\n    sys.stdin.buffer.read()\n    "
         for source in (
-            None,  # An older MyBot without a guard.
+            None,  # An older Reply without a guard.
             "this is not Python",
             read + "raise SystemExit(0)",
             read + "os._exit(1)",
@@ -329,7 +329,7 @@ class FailureTest(GuardTest):
         result = self.run_hook("gemini-cli", encoded(payload("gemini-cli", "hi")), str(self.home))
         self.assert_blocked("gemini-cli", result)
         self.assertEqual(result.returncode, 2)
-        self.assertIn("no working Python with MyBot", result.stderr)
+        self.assertIn("no working Python with Reply", result.stderr)
 
     @unittest.skipIf(sys.platform == "win32", "needs shell scripts in place of Python")
     def test_gemini_tries_the_next_python(self) -> None:

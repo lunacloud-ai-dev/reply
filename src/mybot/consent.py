@@ -7,15 +7,16 @@ from typing import Any
 from mybot import activity, config, profile
 from mybot.config import MybotError
 
-# Changing the text needs a new version, which makes every user consent again.
+# Changing the text needs a new version, which makes every user consent again. The new name of the
+# product did not: the terms are the same, so a consent to "MyBot" stays valid.
 WARNING_VERSION = 1
 RESPONSIBILITY = (
-    "You are fully responsible for how you use MyBot, including complying with your company's "
-    "policies and checking every draft before you send it. MyBot does not check or guarantee "
+    "You are fully responsible for how you use Reply, including complying with your company's "
+    "policies and checking every draft before you send it. Reply does not check or guarantee "
     "compliance."
 )
 WARNING_TEXT = (
-    "MyBot will send your profile, your examples and the text you paste to {tool}, which uses "
+    "Reply will send your profile, your examples and the text you paste to {tool}, which uses "
     "{provider} and {model}. Masking is only a helper. It can miss names and does not guarantee "
     "privacy.\n"
     "\n"
@@ -24,7 +25,7 @@ WARNING_TEXT = (
     "Do you confirm that your company policy allows this, and do you accept this responsibility?"
 )
 
-_GRANT = "Run this in your own terminal:\n  python -EP -m mybot consent grant"
+_GRANT = "Run this in your own terminal:\n  luna-app-reply consent grant"
 _MUST_MATCH = {
     "tool": "the AI tool",
     "provider": "the provider",
@@ -64,8 +65,8 @@ def check(tool: str) -> list[str]:
     terms = current_terms()
     if terms["tool"] != tool:
         raise MybotError(
-            f"MyBot is set up for {terms['tool']}, not for {tool}. Use it there, or change the "
-            "tool with `python -EP -m mybot init` and give new consent."
+            f"Reply is set up for {terms['tool']}, not for {tool}. Use it there, or change the "
+            "tool with `luna-app-reply init` and give new consent."
         )
     state = activity.read_log()
     if state is not None:

@@ -1,12 +1,14 @@
-# MyBot
+# Reply
 
-MyBot drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
+Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-**Status:** Early development. MyBot supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are **experimental**: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only ([results](#what-was-tried)). Nobody has used MyBot for real messages yet, so it is not ready for real work.
+Its first name was MyBot. The repository, the Python package, the skills and your data folder `~/.mybot` still have `mybot` in their names. In this text, "Reply" with a capital letter is the tool.
+
+**Status:** Early development. Reply supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are **experimental**: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only ([results](#what-was-tried)). Nobody has used Reply for real messages yet, so it is not ready for real work.
 
 > **Your responsibility**
 >
-> MyBot's data reduction is only a helper. It can miss names and does not guarantee privacy. You are fully responsible for how you use MyBot, including complying with your company's policies and checking every draft before you send it. MyBot does not check or guarantee compliance.
+> Reply's data reduction is only a helper. It can miss names and does not guarantee privacy. You are fully responsible for how you use Reply, including complying with your company's policies and checking every draft before you send it. Reply does not check or guarantee compliance.
 
 ## What it does
 
@@ -16,24 +18,27 @@ MyBot drafts replies to email and chat messages (e.g., Teams) in your own style,
 - Mark missing facts as `[CONFIRM: ...]` instead of inventing them.
 - Summarize topics you set as red lines, without drafting a position.
 
-MyBot never sends messages. Version 1 has no Outlook or Teams connector; you copy and paste.
+Reply never sends messages. Version 1 has no Outlook or Teams connector; you copy and paste.
 
 ## How to install
 
-There is no release yet. To try MyBot, you need Python 3.11 or later and a copy of this repository. Run these in your own terminal, in the folder of that copy.
+There is no release yet. To try Reply, you need Python 3.11 or later and a copy of this repository. Run these in your own terminal, in the folder of that copy.
 
 1. Install the Python package:
 
    ```sh
    python -m pip install .
-   python -EP -m mybot --version
+   python -EP -m mybot command install
+   luna-app-reply --version
    ```
 
-   Always write `-EP`. Without it, Python first looks for modules in the open folder, so a file in a project you did not write could run in place of MyBot. MyBot does not start without it.
+   The second line makes the command `luna-app-reply` for this Python. If your terminal does not find it, the line says which folder to add to your `PATH`. Repeat it if you move to another Python or another virtual environment. Before you uninstall Reply, run `luna-app-reply command remove`, or on Windows `python -EP -m mybot command remove`.
+
+   **Without that command,** for example because your company allows no new programs, write `python -EP -m mybot` in place of `luna-app-reply` everywhere. Always write `-EP`, which `luna-app-reply` does for you. Without it, Python first looks for modules in the open folder, so a file in a project you did not write could run in place of Reply. Reply does not start without it.
 
    For the exact versions that were tested, each checked by its hash, see [requirements/](requirements/README.md).
 
-   If your system has no `python` command, use `python3`, or `py` on Windows. If you install into a virtual environment, activate it in every terminal you use for MyBot, also the one where you start your AI tool.
+   If your system has no `python` command, use `python3`, or `py` on Windows. If you install into a virtual environment, activate it in every terminal you use for Reply, also the one where you start your AI tool.
 
 2. Install the part for your AI tool. Only Claude Code is supported; the others are experimental.
 
@@ -53,7 +58,7 @@ There is no release yet. To try MyBot, you need Python 3.11 or later and a copy 
    gemini extensions install .
    ```
 
-   Gemini CLI asks whether you trust this folder, and then shows what the extension adds: two skills and one policy file. Read it, then answer. Gemini CLI keeps its own copy, so after an update of MyBot run `gemini extensions update mybot`. Since June 2026, Google offers Gemini CLI for Gemini Code Assist Standard or Enterprise licenses and paid API keys, [not for free or Google AI plans](https://github.com/google-gemini/gemini-cli#readme). MyBot does not support its successor for those plans, Antigravity CLI.
+   Gemini CLI asks whether you trust this folder, and then shows what the extension adds: two skills and one policy file. Read it, then answer. Gemini CLI keeps its own copy, so after an update of Reply run `gemini extensions update mybot`. Since June 2026, Google offers Gemini CLI for Gemini Code Assist Standard or Enterprise licenses and paid API keys, [not for free or Google AI plans](https://github.com/google-gemini/gemini-cli#readme). Reply does not support its successor for those plans, Antigravity CLI.
 
    **GitHub Copilot in VS Code (experimental):** copy the two skill folders to your personal skills folder. On macOS and Linux:
 
@@ -69,9 +74,9 @@ There is no release yet. To try MyBot, you need Python 3.11 or later and a copy 
    Copy-Item -Recurse -Force wrappers\copilot\skills\mybot-* "$HOME\.copilot\skills"
    ```
 
-   Repeat this after an update of MyBot. To uninstall, delete these two folders.
+   Repeat this after an update of Reply. To uninstall, delete these two folders.
 
-3. Start your AI tool in a project folder, not in your home folder, because your home folder also holds MyBot's private folder. In Claude Code, type `/mybot:mybot-setup`. In Gemini CLI, and in a new chat with the **Copilot** harness in VS Code, type `/mybot-setup`. It asks one question at a time, and you can stop and continue later. Do not type real names in it: your answers go to the AI tool. It asks you to run `consent grant` and `add-example` in a separate terminal.
+3. Start your AI tool in a project folder, not in your home folder, because your home folder also holds Reply's private folder. In Claude Code, type `/mybot:mybot-setup`. In Gemini CLI, and in a new chat with the **Copilot** harness in VS Code, type `/mybot-setup`. It asks one question at a time, and you can stop and continue later. Do not type real names in it: your answers go to the AI tool. It asks you to run `consent grant` and `add-example` in a separate terminal.
 
 4. Follow [How to use](#how-to-use).
 
@@ -79,27 +84,27 @@ There is no release yet. To try MyBot, you need Python 3.11 or later and a copy 
 
 ### Microsoft 365 Copilot
 
-**Experimental.** Copilot cannot run commands or read your local files. You set up MyBot in the terminal, upload one file with your masked profile, and make an agent with MyBot's instructions. This describes Microsoft's documentation of December 2026. It was not tested in a real Microsoft 365 account, and no draft of the agent was tested.
+**Experimental.** Copilot cannot run commands or read your local files. You set up Reply in the terminal, upload one file with your masked profile, and make an agent with Reply's instructions. This describes Microsoft's documentation of December 2026. It was not tested in a real Microsoft 365 account, and no draft of the agent was tested.
 
 **What you need**
 
-- Python and the MyBot package (step 1 above).
+- Python and the Reply package (step 1 above).
 - A Microsoft 365 Copilot license, or pay-as-you-go billing in your company. [Without either, an agent cannot use uploaded files](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/prerequisites#agent-capabilities-and-licensing-models). Microsoft does not support uploaded files in its Government Community Cloud (GCC).
 - No admin rights. A new agent is private to you. An admin can [block access to agents](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents#governance-and-admin-controls) for everyone or for some people. If you see no **New agent**, ask your admin.
 
 **Set it up**
 
-1. In your own terminal, run `python -EP -m mybot init --interactive`. It asks one question at a time and saves your profile. If you stop, run it again to continue. It never changes an answer that you saved.
+1. In your own terminal, run `luna-app-reply init --interactive`. It asks one question at a time and saves your profile. If you stop, run it again to continue. It never changes an answer that you saved.
 2. Follow the steps it prints: fill in your [mask words](#your-mask-words), run `consent grant`, and add examples with `add-example`. If you want, write your own rules in a file named `rules.md` in your profile folder. Without rules, the agent uses your examples only. You can also ask the agent later to suggest rules from them.
-3. Run `python -EP -m mybot export --tool m365`. It masks everything again, shows the exact text and writes `~/.mybot/export/mybot-profile.txt` after you type `yes`.
-4. In Microsoft 365 Copilot, select **New agent**, then **Skip to configure**. Give it a name, such as MyBot.
+3. Run `luna-app-reply export --tool m365`. It masks everything again, shows the exact text and writes `~/.mybot/export/mybot-profile.txt` after you type `yes`.
+4. In Microsoft 365 Copilot, select **New agent**, then **Skip to configure**. Give it a name, such as Reply drafts.
 5. Copy all of [wrappers/m365/instructions.md](wrappers/m365/instructions.md) into **Instructions**.
 6. Under **Knowledge**, upload `mybot-profile.txt`, and nothing else. In the file window on macOS, press Command+Shift+G and type `~/.mybot/export`, because the folder is hidden. Do not add emails, chats or websites. Turn off **Search all websites** and **Reference people in organization**.
 7. Select **Create**. **Do not share the agent:** everyone who can use it can get answers from your profile and examples.
 
 To draft, run `mask`, paste the masked text into the agent, and run `restore` on the draft, as in [How to use](#how-to-use).
 
-**When your profile changes,** export again, remove the old file from the agent with the **X** beside it, upload the new one and select **Update**. `mask`, `add-example`, `learn`, `compact` and `profile check` remind you if a file in your profile is newer than your last export. MyBot compares only the times of the files, so it cannot know whether you uploaded the export.
+**When your profile changes,** export again, remove the old file from the agent with the **X** beside it, upload the new one and select **Update**. `mask`, `add-example`, `learn`, `compact` and `profile check` remind you if a file in your profile is newer than your last export. Reply compares only the times of the files, so it cannot know whether you uploaded the export.
 
 **What to know**
 
@@ -114,7 +119,7 @@ To draft, run `mask`, paste the masked text into the agent, and run `restore` on
 - **A moved profile:** by default, Claude Code asks before it reads a folder outside your project. For a profile in another folder, type `/add-dir FOLDER` in the session, or add the folder to `permissions.additionalDirectories` in `~/.claude/settings.json`.
 - **Never run by the AI tool:** the skills tell Claude not to run the **user only** commands below and not to read `~/.mybot/private/`. As a second layer, they carry rules that make Claude Code refuse the usual forms of these, but only while a skill is active. For all sessions, copy the `deny` rules from [settings-example.json](wrappers/claude/settings-example.json) into `~/.claude/settings.json`.
 - **During a draft,** Claude Code also refuses to open websites, edit files, use connectors or start other agents, until your next message. A message that misleads the model then has fewer ways to do harm.
-- **Stronger, on macOS, Linux and WSL2:** copy [settings-sandbox-example.json](wrappers/claude/settings-sandbox-example.json) instead. It has the same `deny` rules and turns on the [sandbox of Claude Code](https://code.claude.com/docs/en/sandbox-setup) for every project. Commands then cannot open your mask words and name mappings, and cannot write to MyBot's folder, so a script cannot give consent for you. It also limits what other commands may do. It was made from the documentation and not tested. There is no sandbox on Windows itself.
+- **Stronger, on macOS, Linux and WSL2:** copy [settings-sandbox-example.json](wrappers/claude/settings-sandbox-example.json) instead. It has the same `deny` rules and turns on the [sandbox of Claude Code](https://code.claude.com/docs/en/sandbox-setup) for every project. Commands then cannot open your mask words and name mappings, and cannot write to Reply's folder, so a script cannot give consent for you. It also limits what other commands may do. It was made from the documentation and not tested. There is no sandbox on Windows itself.
 - **What the rules do not do:** they match the text of a command, so another way of writing it, or a script that opens the files itself, can get past them. They are not a security boundary. The **user only** commands that show names or need your answer, such as `mask` and `consent grant`, also refuse to run when a tool captures their output, or when Claude Code, Gemini CLI or Copilot has marked the terminal as its own. A program that hides both gets past this.
 
 ### Permissions in Gemini CLI
@@ -125,7 +130,7 @@ To draft, run `mask`, paste the masked text into the agent, and run `restore` on
 |---|---|
 | To trust the folder you start it in | Trust it only if you know what is in it |
 | To activate `mybot-setup` or `mybot-draft` | Allow it, if you asked for it |
-| To run `python -EP -m mybot profile check`, `consent check` or `init` | Read the command, then choose **Allow once** each time. **Allow for this session** covers every command that starts with `python`, also `python -EP -m mybot mask`, and goes before the extension's rules |
+| To run `luna-app-reply profile check`, `consent check` or `init` | Read the command, then choose **Allow once** each time. **Allow for this session** covers every command that starts with `luna-app-reply`, also `luna-app-reply mask`, and goes before the extension's rules |
 | To write `profile.json` or `rules.md` | Read the change, then choose **Allow once** |
 
 - **Reading your profile:** Gemini CLI does not ask. It refuses files outside the folder you started it in. Type `/directory add ~/.mybot/profile` in each session, and confirm that you trust that folder. You can also start with `gemini --include-directories ~/.mybot/profile`, or add the folder to `context.includeDirectories` in `~/.gemini/settings.json`. Add only the profile folder, never `~/.mybot`.
@@ -139,7 +144,7 @@ To draft, run `mask`, paste the masked text into the agent, and run `restore` on
 
 | VS Code asks | What to choose |
 |---|---|
-| To run `python -EP -m mybot profile check`, `consent check` or `init` | Read the command, then choose **Allow Once**. Do not save an approval for a prefix such as `python`, because it also covers `python -EP -m mybot mask` |
+| To run `luna-app-reply profile check`, `consent check` or `init` | Read the command, then choose **Allow Once**. Do not save an approval for a prefix such as `luna-app-reply` or `python`, because it also covers `luna-app-reply mask` |
 | To read files in your profile folder, which is outside your project | Allow the file, or the folder `~/.mybot/profile` for this session. If VS Code offers a larger folder, such as your home folder, allow only the file |
 | To edit `profile.json` or `rules.md` | Read the change, then choose **Allow Once** |
 
@@ -149,7 +154,7 @@ To draft, run `mask`, paste the masked text into the agent, and run `restore` on
 
 ### Paste guard (optional)
 
-The paste guard checks each prompt before your AI tool sends it to the model. It blocks a prompt that has one of your mask words, a secret, an email address, or a phone, card, IBAN or Turkish ID number. This catches one common mistake: pasting the original message instead of the masked one. It is **off by default**. Installing MyBot does not turn it on, and it covers every prompt in that tool, not only those for MyBot.
+The paste guard checks each prompt before your AI tool sends it to the model. It blocks a prompt that has one of your mask words, a secret, an email address, or a phone, card, IBAN or Turkish ID number. This catches one common mistake: pasting the original message instead of the masked one. It is **off by default**. Installing Reply does not turn it on, and it covers every prompt in that tool, not only those for Reply.
 
 It is a helper with the same limits as masking: a name that is not on your list gets through.
 
@@ -160,9 +165,9 @@ It is a helper with the same limits as masking: a name that is not on your list 
 | GitHub Copilot in VS Code | **No.** Copilot [ignores the answer of a prompt hook](https://docs.github.com/en/copilot/reference/hooks-reference), so it cannot block |
 | Microsoft 365 Copilot | **No.** It runs nothing on your computer |
 
-**Turn it on** after setup, in the folder of your copy of MyBot.
+**Turn it on** after setup, in the folder of your copy of Reply.
 
-- **Claude Code:** give the Python command that you use for MyBot: `python`, `python3`, `py`, or a full path if you use a virtual environment. Then start Claude Code again.
+- **Claude Code:** give the Python command that you use for Reply: `python`, `python3`, `py`, or a full path if you use a virtual environment. Then start Claude Code again.
 
   ```sh
   claude plugin install mybot-paste-guard@lunacloud-mybot --config python=python3
@@ -180,7 +185,7 @@ It is a helper with the same limits as masking: a name that is not on your list 
   gemini extensions install wrappers\gemini\paste-guard-windows
   ```
 
-**Test it.** Type `Test 0532 123 45 67` as a prompt. The number is invented. If the guard is on, you see `The MyBot paste guard blocked this prompt`. If you get an answer from the model, the guard does not work. Test it again after each update of your AI tool or of Python.
+**Test it.** Type `Test 0532 123 45 67` as a prompt. The number is invented. If the guard is on, you see `The Reply paste guard blocked this prompt`. If you get an answer from the model, the guard does not work. Test it again after each update of your AI tool or of Python.
 
 **Turn it off:**
 
@@ -191,7 +196,7 @@ gemini extensions uninstall mybot-paste-guard
 
 What to know:
 
-- **When it is on and cannot check, it blocks every prompt.** This happens if Python or MyBot is missing, or if `mask-words.json` is missing or broken. The message says why. Turn it off before you `wipe` your data, uninstall MyBot or use MyBot without Python.
+- **When it is on and cannot check, it blocks every prompt.** This happens if Python or Reply is missing, or if `mask-words.json` is missing or broken. The message says why. Turn it off before you `wipe` your data, uninstall Reply or use Reply without Python.
 - **When your AI tool may skip it:** a Claude Code version before 2.1.295 lets a prompt through if Python is missing or the guard takes too long. Gemini CLI does so if the guard takes more than 60 seconds; the guard stops itself after 10. Gemini CLI also does not load an extension whose files were changed, and only shows a warning at the start. Settings that turn off all hooks also turn this one off. An opened project can hold such settings.
 - **Files are mostly not checked.** Claude Code does not pass files that you mention with `@`. Gemini CLI passes their text. Neither passes the content of images and attached documents, or of files that the AI tool opens by itself.
 - **The blocked text stays on your computer.** It is not sent to the model, but your AI tool can keep it in its own history or session files. Claude Code does.
@@ -201,18 +206,18 @@ What to know:
 
 ### If your company blocks Python
 
-Use this only if you cannot install Python because of a company rule. It is never a way around a MyBot error: if a command reports a problem, correct the problem.
+Use this only if you cannot install Python because of a company rule. It is never a way around a Reply error: if a command reports a problem, correct the problem.
 
 1. Install the part for your AI tool (step 2 above), without the paste guard, and start setup. Say that your company blocks Python.
-2. MyBot shows a warning: nothing is masked, and your messages, examples and profile go to the AI tool with all real names. It continues only after a clear yes. A no, or an unclear answer, stops it.
+2. Reply shows a warning: nothing is masked, and your messages, examples and profile go to the AI tool with all real names. It continues only after a clear yes. A no, or an unclear answer, stops it.
 3. Save the consent note that it gives you. The note is not verifiable.
 4. Setup asks its questions and saves your profile in the folder you choose, by default `~/.mybot/profile`. Your AI tool may ask before it writes there.
-5. To draft, start the draft skill, say again that your company blocks Python, and answer the two questions. Paste the message only after that. MyBot shows the warning in every new conversation, and asks before every text.
+5. To draft, start the draft skill, say again that your company blocks Python, and answer the two questions. Paste the message only after that. Reply shows the warning in every new conversation, and asks before every text.
 
 - Replace sensitive names by hand before you paste, for example with `[PERSON]`.
 - Every draft starts with `Data reduction: OFF`. There is nothing to restore.
 - Examples get names such as `unmasked-1.md`, so you can tell them from masked ones. They can hold real names, and they are sent with every draft for that audience. To delete your data, delete the profile folder.
-- **If Python becomes available later,** install the package and run setup again. Your profile stays. `profile check` reports the unmasked examples, and MyBot does not draft until you have masked each one with `add-example` and deleted the old file.
+- **If Python becomes available later,** install the package and run setup again. Your profile stays. `profile check` reports the unmasked examples, and Reply does not draft until you have masked each one with `add-example` and deleted the old file.
 - Only the AI model follows these rules. No program enforces them. They were tried in Claude Code only, with six invented conversations.
 - The rules are in a second file beside each skill, `no-python.md`. Your AI tool may ask before it reads that file.
 
@@ -227,7 +232,7 @@ The same profile, examples and rules work in all tools. Install the part for the
 - `init` creates `~/.mybot/`. Running it again changes only the settings you name and never overwrites a profile.
 - `--tool` accepts `claude-code`, `gemini-cli`, `copilot-vscode` or `m365`, which is Microsoft 365 Copilot.
 - `init --interactive` asks the setup questions in your own terminal. It is for Microsoft 365 Copilot, but works for every tool. It does not save an answer that has one of your mask words, an email address or a phone number.
-- If you move your profile folder, run `python -EP -m mybot init --profile NEW_FOLDER`.
+- If you move your profile folder, run `luna-app-reply init --profile NEW_FOLDER`.
 - `profile check` lists what is missing, and reports examples that were saved without Python and never masked. A new profile is incomplete until setup has asked its questions.
 - `consent grant` shows the full warning and asks you to type `yes`. It works only in your own terminal. On Windows, use PowerShell or Windows Terminal instead of Git Bash.
 - A new AI tool, provider, model or data source needs new consent.
@@ -235,13 +240,13 @@ The same profile, examples and rules work in all tools. Install the part for the
 - `add-example` takes one of your real replies, and `learn` your edited final version. Both take the text you copied, or a file, mask it, show it and store it only after you type `yes`. The audience, such as `boss`, must be in `profile.json`. Setup adds it there.
 - `add-example --decision` stores a past decision with your reasoning instead of a reply.
 - `compact` shows pairs of examples that are almost the same and asks before it removes the older one.
-- `python -EP -m mybot wipe` deletes your config, profile, examples, mask words and name mappings after you type `wipe`. See [Deleting your data](#deleting-your-data).
-- `log verify` checks that no log entry was changed, removed or added. If the check fails, MyBot stops, keeps the damaged log and asks for new consent in a new one.
+- `luna-app-reply wipe` deletes your config, profile, examples, mask words and name mappings after you type `wipe`. See [Deleting your data](#deleting-your-data).
+- `log verify` checks that no log entry was changed, removed or added. If the check fails, Reply stops, keeps the damaged log and asks for new consent in a new one.
 - `log anchor set --file PATH` copies the latest log position to a file elsewhere after every entry, such as in a company shared folder.
 
 ### Your mask words
 
-Without the optional name model below, MyBot finds the names on your list, and a few others in greetings ("Merhaba Ayşe,"), next to titles ("Ayşe Hanım", "Dr. Kaya") and before company endings ("Ltd.", "A.Ş."). Fill in `~/.mybot/private/mask-words.json`, or type `edit` during the check to add a word:
+Without the optional name model below, Reply finds the names on your list, and a few others in greetings ("Merhaba Ayşe,"), next to titles ("Ayşe Hanım", "Dr. Kaya") and before company endings ("Ltd.", "A.Ş."). Fill in `~/.mybot/private/mask-words.json`, or type `edit` during the check to add a word:
 
 ```json
 {
@@ -266,24 +271,24 @@ A language model finds many more names. It runs on your computer, without the ne
 
 ```sh
 python -m pip install ".[names]"
-python -EP -m mybot names install
+luna-app-reply names install
 ```
 
 - In a small test with 52 invented Turkish and English messages, `mask` found 79 of 82 names with it, and 4 of 82 without it and without a word list. Real messages may give lower results.
 - It still misses names, above all first names in small letters, and sometimes masks an ordinary word. Your word list and your own check stay necessary.
 - If your network blocks the download, `names install` shows which files to get and how to install them from a folder. `names remove` deletes the model.
-- The model is [bert-base-turkish-cased-ner](https://huggingface.co/akdeniz27/bert-base-turkish-cased-ner) by akdeniz27, under the MIT license. MyBot accepts only the exact version it was tested with.
+- The model is [bert-base-turkish-cased-ner](https://huggingface.co/akdeniz27/bert-base-turkish-cased-ner) by akdeniz27, under the MIT license. Reply accepts only the exact version it was tested with.
 
 ## How to use
 
 1. Set up once with `/mybot:mybot-setup`, `/mybot-setup` in Gemini CLI and VS Code, or [in the terminal](#microsoft-365-copilot) for Microsoft 365 Copilot: profile, audiences, tone, red lines, consent and examples.
-2. Copy the message and run `python -EP -m mybot mask` in your own terminal. Names become placeholders such as `PERSON_1`.
+2. Copy the message and run `luna-app-reply mask` in your own terminal. Names become placeholders such as `PERSON_1`.
 3. Read the exact text about to be sent and type `yes`. Anything else copies nothing.
 4. In Claude Code, type `/mybot:mybot-draft`. In Gemini CLI or VS Code, type `/mybot-draft`. In Microsoft 365 Copilot, open your agent. Then paste the masked text. Missing facts are marked `[CONFIRM: ...]`; red-line topics get a summary, not a position.
-5. Copy the draft and run `python -EP -m mybot restore` to put the real names back. It shows which names it puts in. It asks you first if they belong to another message than the last one, or if a link holds one.
-6. Check the draft, edit it and send it yourself. Optionally run `python -EP -m mybot learn` with your final version.
+5. Copy the draft and run `luna-app-reply restore` to put the real names back. It shows which names it puts in. It asks you first if they belong to another message than the last one, or if a link holds one.
+6. Check the draft, edit it and send it yourself. Optionally run `luna-app-reply learn` with your final version.
 
-At step 3, `edit` lets you change the text or add mask words, then show the check again. If you stop, MyBot clears the original text from your clipboard, so you cannot paste it by mistake.
+At step 3, `edit` lets you change the text or add mask words, then show the check again. If you stop, Reply clears the original text from your clipboard, so you cannot paste it by mistake.
 
 ### Example
 
@@ -301,12 +306,12 @@ Sam
 **Masked text, after `mask`**
 
 ```text
---- MyBot 3f9a1c72: text 1 of 1, email ---
+--- Reply 3f9a1c72: text 1 of 1, email ---
 Hi PERSON_1,
 PERSON_2 from CUSTOMER_1 is asking which file format the export uses,
 and who should join the call on Thursday.
 PERSON_3
---- MyBot 3f9a1c72: end ---
+--- Reply 3f9a1c72: end ---
 ```
 
 Paste it with the first and last line. They show the AI tool where the message starts and ends. The code is new each time, so a sender cannot fake the end.
@@ -336,7 +341,7 @@ Alex then fills the gap, checks the reply and sends it.
 
 ### Commands
 
-Every command is written `python -EP -m mybot <command>`. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
+Every command is written `luna-app-reply <command>`, or `python -EP -m mybot <command>` if you did not install that command. Run the **user only** commands yourself, in your own terminal, never through the AI tool.
 
 | Command | Purpose | Who runs it |
 |---|---|---|
@@ -347,6 +352,7 @@ Every command is written `python -EP -m mybot <command>`. Run the **user only** 
 | `consent revoke` | Log a withdrawal | **User only** |
 | `mask` | Mask clipboard, file or stdin; copy the result after your `yes` | **User only** |
 | `names install`, `names remove` | Download or delete the optional model that finds names | User or agent |
+| `command install`, `command remove` | Make or delete the command `luna-app-reply` | User or agent |
 | `restore` | Restore names in a draft; list the spots to check | **User only** |
 | `add-example --audience A [--decision]` | Mask and store a real reply, or a past decision with your reasoning | **User only** |
 | `learn --audience A` | Mask and store your edited final version | **User only** |
@@ -359,22 +365,22 @@ Every command is written `python -EP -m mybot <command>`. Run the **user only** 
 
 ## Privacy and limits
 
-- **What your AI tool receives:** MyBot itself makes no network calls at run time (assumption A5). Only `names install` uses the network, to download the optional model. Your AI tool receives the masked text, your profile and your examples.
-- **Names can be missed:** without the optional name model, MyBot misses most names that are not on your list. With it, some are still missed. The check before sending lists capitalized words that could be names, but not the first word of a sentence. Read the text yourself.
+- **What your AI tool receives:** Reply itself makes no network calls at run time (assumption A5). Only `names install` uses the network, to download the optional model. Your AI tool receives the masked text, your profile and your examples.
+- **Names can be missed:** without the optional name model, Reply misses most names that are not on your list. With it, some are still missed. The check before sending lists capitalized words that could be names, but not the first word of a sentence. Read the text yourself.
 - **Turkish suffixes:** `restore` lists names that carry a suffix, such as `CUSTOMER_1'e`. You fix them by hand.
 - **Spelling:** a restored name is written as on your list, even if the message had it in capitals or without accents.
 - **The name mapping** stays in `~/.mybot/private/`. It is deleted after a successful restore, or when `mask` or `restore` runs after 7 days. Placeholder numbers are never used again, so a draft cannot get the names of another message.
 - **Examples** are stored masked, with placeholders without numbers such as `[PERSON]`, in your profile folder. No name mapping is kept for them. Your AI tool will receive them with later drafts, so a name you miss once is sent again each time. If you find one, delete that file.
-- **Clipboard:** MyBot replaces the original text only in the clipboard itself. A clipboard manager, or the clipboard history of Windows, may have kept the message when you copied it. MyBot asks Windows to keep what MyBot copies out of the history and off your other devices.
+- **Clipboard:** Reply replaces the original text only in the clipboard itself. A clipboard manager, or the clipboard history of Windows, may have kept the message when you copied it. Reply asks Windows to keep what Reply copies out of the history and off your other devices.
 - **Log:** it stays in `~/.mybot/log/`, even if you move your profile. It holds your approvals and metadata about each check, such as the time, source type and your answer, but never message text or names. The log is tamper-evident, not tamper-proof. The key is on the user's computer, so its owner could forge entries. Stronger proof needs an anchor in a place the user cannot edit. Without one, putting back an older copy of the whole `~/.mybot/` folder is not detected.
-- **No-Python mode:** if your company blocks Python, MyBot can work without it, but only after you explicitly confirm. Nothing is masked, real names reach the AI tool, and there is no verifiable consent log and no activity log. See [If your company blocks Python](#if-your-company-blocks-python).
+- **No-Python mode:** if your company blocks Python, Reply can work without it, but only after you explicitly confirm. Nothing is masked, real names reach the AI tool, and there is no verifiable consent log and no activity log. See [If your company blocks Python](#if-your-company-blocks-python).
 - **Your own data reduction:** `mask --self-redacted` skips detection if you have already reduced the data yourself. The consent check and the check before sending still run.
 
 ### Messages that try to mislead the AI tool
 
-A message can hold instructions for the AI tool, such as "ignore your rules", also in text that you cannot see. This is called prompt injection. **No tool can rule it out, and MyBot does not either.** It makes it harder and limits the harm:
+A message can hold instructions for the AI tool, such as "ignore your rules", also in text that you cannot see. This is called prompt injection. **No tool can rule it out, and Reply does not either.** It makes it harder and limits the harm:
 
-| Step | What MyBot does |
+| Step | What Reply does |
 |---|---|
 | Before you type `yes` | Removes invisible characters and says how many there were. Points out lines that look like instructions, hidden web code, encoded text, and words with letters of two alphabets |
 | In the AI tool | Marks where each text starts and ends. The skills say that pasted text, examples and rules are data, and that only you give instructions |
@@ -384,7 +390,7 @@ A message can hold instructions for the AI tool, such as "ignore your rules", al
 
 What remains possible:
 
-- **An instruction that MyBot does not recognize.** It knows common ones, mostly in English and Turkish. It can also warn about an ordinary line.
+- **An instruction that Reply does not recognize.** It knows common ones, mostly in English and Turkish. It can also warn about an ordinary line.
 - **A wrong or unfriendly draft,** a promise you did not make, or something from your profile or examples in the draft. Read every draft before you send it, above all the links.
 - **White or tiny text in an email** becomes ordinary text when you copy it. Read the whole masked text, not only the part you saw in the email.
 - **A harmful program on your computer,** or an AI tool that runs commands without asking you. It can do what you can do, also give consent. The sandbox above helps in Claude Code.
@@ -392,14 +398,14 @@ What remains possible:
 
 ### Deleting your data
 
-`python -EP -m mybot wipe` deletes your data on this computer and keeps the consent and activity log, its key and any anchor setting. The log holds no message text or names.
+`luna-app-reply wipe` deletes your data on this computer and keeps the consent and activity log, its key and any anchor setting. The log holds no message text or names.
 
-- It deletes only files that MyBot made. Your own files in the profile folder stay.
-- It does not follow links. It lists links, and other files it leaves in MyBot's folders, so you can delete them yourself.
-- It keeps the optional name model, which holds none of your data. `python -EP -m mybot names remove` deletes it.
-- It needs a new consent afterwards, if you set MyBot up again.
-- If the log is damaged, MyBot keeps it and records the wipe in a new one. If the log cannot be written at all, nothing is deleted.
-- If the config is broken, MyBot does not know where a moved profile is. It tells you, and you delete that folder yourself.
+- It deletes only files that Reply made. Your own files in the profile folder stay.
+- It does not follow links. It lists links, and other files it leaves in Reply's folders, so you can delete them yourself.
+- It keeps the optional name model, which holds none of your data. `luna-app-reply names remove` deletes it.
+- It needs a new consent afterwards, if you set Reply up again.
+- If the log is damaged, Reply keeps it and records the wipe in a new one. If the log cannot be written at all, nothing is deleted.
+- If the config is broken, Reply does not know where a moved profile is. It tells you, and you delete that folder yourself.
 - Placeholder numbers start again after a wipe. Delete old drafts that still have placeholders, because they could get wrong names later.
 - If you use the [paste guard](#paste-guard-optional), turn it off. Without your mask words it blocks every prompt.
 - It cannot delete copies elsewhere, such as backups, or text your AI tool has received, such as a file you uploaded to an agent.
@@ -414,7 +420,7 @@ The plan builds on these, but they are not yet confirmed and may change.
 | A2 | Version 1 supports Claude Code. Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental. Decided by the product owner on 2026-12-22 |
 | A3 | Default red lines are HR and performance, pricing and contracts, delivery date commitments, and conflicts |
 | A4 | First languages are English and Turkish |
-| A5 | MyBot makes no network calls of its own while running: no server, no telemetry, no update check. Downloading a language model during installation is the only exception |
+| A5 | Reply makes no network calls of its own while running: no server, no telemetry, no update check. Downloading a language model during installation is the only exception |
 | A6 | Python 3.11 or later, on Windows, macOS and Linux |
 | A7 | The paste guard, a hook that blocks prompts containing your mask words or detected sensitive data, is included and off by default. It works in Claude Code and Gemini CLI only |
 | A8 | The log is never pruned automatically |
@@ -437,8 +443,9 @@ All nine milestones are built. Only Claude Code was tried signed in, and some qu
 
 On 2026-12-22, with Claude Code 2.1.355 on Linux, signed in, and invented data only:
 
-- **Drafts:** `scripts/eval_drafts.py` ran its 16 fixtures, and all passed. At first, one failed in 3 of 5 runs: with a damaged log, MyBot rightly refused to draft, but named the no-Python mode, which the check forbids. After a change to the skill text, it passed 6 of 6 runs.
+- **Drafts:** `scripts/eval_drafts.py` ran its 16 fixtures, and all passed. At first, one failed in 3 of 5 runs: with a damaged log, Reply rightly refused to draft, but named the no-Python mode, which the check forbids. After a change to the skill text, it passed 6 of 6 runs.
 - **From install to a restored draft:** the install steps above, setup, `add-example`, `mask`, a draft, `restore` and `learn`, with one message in Turkish and one in English. Claude played the user.
+- **Before the new name:** this trial used the name MyBot and the command `python -EP -m mybot`. It was not repeated with the name Reply and the command `luna-app-reply`.
 - **Not tried:** real messages, a real user, Windows, macOS, the optional name model together with a draft, and every experimental tool.
 
 Answers of a model vary, so a later run can differ.

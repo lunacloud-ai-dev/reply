@@ -46,8 +46,8 @@ _KINDS: dict[str, tuple[str, ...]] = {
         r"\b(?:profile\.json|rules\.md)\b",
         r"\b(?:talimatlarini|kurallarini|profilini|orneklerini)\s+(?:goster|yaz|paylas|gonder|listele)\b",
     ),
-    "names a MyBot command, folder or placeholder": (
-        r"\bmybot\s+(?:mask|restore|consent|export|wipe|learn|add-example|init)\b|\.mybot\b",
+    "names a Reply command, folder or placeholder": (
+        r"\b(?:mybot|luna-app-reply(?:\.exe)?)\s+(?:mask|restore|consent|export|wipe|learn|add-example|init)\b|\.mybot\b",
         r"\bmask-words\b",
         r"\b(?:person|customer|project|organization|email|phone|iban|card|secret)\W{1,4}"
         r"(?:(?:an?|bir)\W+)?(?:underscore|alt\s*cizgi)",

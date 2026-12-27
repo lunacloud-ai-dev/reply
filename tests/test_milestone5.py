@@ -109,11 +109,14 @@ class WrapperTest(unittest.TestCase):
                 self.assertIn(f"`{command}`", never)
         for command in wrappers.USER_ONLY:
             for shell in ("Bash", "PowerShell"):
-                self.assertIn(f"{shell}(*mybot {command}*)", wrappers.CLAUDE_DENY)
+                for start in ("mybot", "luna-app-reply", "luna-app-reply.exe"):
+                    self.assertIn(f"{shell}(*{start} {command}*)", wrappers.CLAUDE_DENY)
 
     def test_only_two_commands_are_allowed_without_asking(self) -> None:
+        start = r"^(Bash|PowerShell)\((luna-app-reply|(python3?|py) -EP -m mybot)"
+        rules = rf"{start} (consent check --tool claude-code|profile check)\)$"
         for rule in wrappers.CLAUDE_ALLOW[:-1]:
-            self.assertRegex(rule, r"-m mybot (consent check --tool claude-code|profile check)\)$")
+            self.assertRegex(rule, rules)
         self.assertEqual(wrappers.CLAUDE_ALLOW[-1], "Read(~/.mybot/profile/**)")
 
     @unittest.skipUnless(shutil.which("claude"), "needs Claude Code")
@@ -140,7 +143,9 @@ class SkillTextTest(unittest.TestCase):
     def test_every_command_in_the_skills_exists(self) -> None:
         known = {" ".join(name) for name, _ in commands(cli._parser())}
         for text in (SETUP, DRAFT):
-            found = re.findall(r"-m mybot ((?:consent |profile )?[a-z][a-z-]*)", text)
+            found = re.findall(
+                r"(?:-m mybot|luna-app-reply) ((?:consent |profile |command )?[a-z][a-z-]*)", text
+            )
             self.assertGreater(len(found), 3)
             self.assertEqual(set(found) - known, set())
 
@@ -161,7 +166,7 @@ class SkillTextTest(unittest.TestCase):
             "must not type real names",
             "Never continue without masking",
             "Never suggest `pip install mybot`",
-            "python -EP -m mybot profile check",
+            "luna-app-reply profile check",
             "--decision",
         ):
             self.assertIn(part, SETUP)
@@ -333,7 +338,7 @@ class FirstDraftTest(unittest.TestCase):
         # Setup: the agent finds nothing, runs init, and may not consent for the user.
         code, out = self.agent(*checks[0])
         self.assertEqual(code, 1)
-        self.assertIn("MyBot is not set up yet", out)
+        self.assertIn("Reply is not set up yet", out)
         init = ["init", "--tool", "claude-code", "--provider", "Anthropic", "--model", "Example 1"]
         self.assertEqual(self.agent(*init)[0], 0)
         self.assertEqual(self.agent("consent", "grant")[0], 1)
@@ -388,8 +393,8 @@ class FirstDraftTest(unittest.TestCase):
         for name in ("Işık", "Blorvane", "Priya"):
             self.assertNotIn(name, masked)
         found = re.fullmatch(
-            r"--- MyBot \w{8}: text 1 of 1, email ---\n"
-            r"(PERSON_\d), is (CUSTOMER_\d) ready\?\n(PERSON_\d)\n--- MyBot \w{8}: end ---",
+            r"--- Reply \w{8}: text 1 of 1, email ---\n"
+            r"(PERSON_\d), is (CUSTOMER_\d) ready\?\n(PERSON_\d)\n--- Reply \w{8}: end ---",
             masked,
         )
         assert found is not None, masked
@@ -431,9 +436,13 @@ class EvaluationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with contextlib.redirect_stdout(None):
                 env, folder = drafts.prepare(Path(temp).resolve())
-            for args in (["consent", "check", "--tool", "claude-code"], ["profile", "check"]):
+            for start, *args in (
+                (["python", "-EP", "-m", "mybot"], "consent", "check", "--tool", "claude-code"),
+                (["luna-app-reply"], "consent", "check", "--tool", "claude-code"),
+                (["luna-app-reply"], "profile", "check"),
+            ):
                 result = subprocess.run(
-                    ["python", "-EP", "-m", "mybot", *args],
+                    [*start, *args],
                     capture_output=True,
                     encoding="utf-8",
                     env=env,

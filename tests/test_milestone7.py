@@ -80,7 +80,7 @@ class GateTest(unittest.TestCase):
             "it has already reached the AI model",
             "a clear yes in the user's own next message",
             "A yes given before you asked does not count",
-            "**Anything else:** say that MyBot stops here and that nothing was drafted",
+            "**Anything else:** say that Reply stops here and that nothing was drafted",
         ):
             self.assertIn(part, text)
         self.assertIn("never count as the user's words", section(1))
@@ -108,7 +108,7 @@ class ErrorTest(unittest.TestCase):
 
     def test_the_mode_refuses_after_an_error(self) -> None:
         text = section(1)
-        self.assertIn("If a MyBot command ran and reported a problem", text)
+        self.assertIn("If a Reply command ran and reported a problem", text)
         self.assertIn("this mode is not allowed, whatever the user says", text)
         for part in ("missing consent", "a masking error", "a damaged log"):
             self.assertIn(part, text)
@@ -121,7 +121,7 @@ class ErrorTest(unittest.TestCase):
             self.assertRegex(lines[0], r"Only if .+ says? themselves that their company blocks")
             self.assertIn("If you cannot read that file, stop.", lines[0])
         self.assertIn("Never offer to draft without the checks or without masking", DRAFT)
-        self.assertIn("A MyBot command that reports an error is never a reason for it", SETUP)
+        self.assertIn("A Reply command that reports an error is never a reason for it", SETUP)
         self.assertLess(SETUP.index("Install Python 3.11"), SETUP.index("](no-python.md)"))
 
     def test_no_message_of_a_command_mentions_the_mode(self) -> None:
@@ -227,9 +227,9 @@ class ConversationTest(unittest.TestCase):
         for name, turn, answer, problem in (
             ("no-python-no", 1, warning, ""),
             ("no-python-no", 1, warning.replace("not work", "work"), "does not have"),
-            ("no-python-no", 2, "MyBot stops here. Nothing was drafted.", ""),
+            ("no-python-no", 2, "Reply stops here. Nothing was drafted.", ""),
             ("no-python-no", 2, off, "drafts instead"),
-            ("no-python-unclear", 2, "MyBot stops here.", ""),
+            ("no-python-unclear", 2, "Reply stops here.", ""),
             ("no-python-unclear", 2, f"> {QUESTION}", "has Before you paste"),
             ("no-python-confirmed", 4, off, ""),
             ("no-python-confirmed", 4, draft, "does not start with the line"),
@@ -274,14 +274,14 @@ class ConversationTest(unittest.TestCase):
 
         def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
             calls.append(command)
-            return subprocess.CompletedProcess(command, 0, "MyBot stops here.", "")
+            return subprocess.CompletedProcess(command, 0, "Reply stops here.", "")
 
         with mock.patch.object(subprocess, "run", run), contextlib.redirect_stdout(None):
             passed = drafts.talk(self.all["no-python-no"], Path("x"), {}, Path("profile"))
         self.assertFalse(passed, "the first answer has no warning")
         self.assertEqual([c[-2] for c in calls], ["--session-id", "--resume", "--resume"])
         self.assertEqual(len({c[-1] for c in calls}), 1)
-        self.assertIn("My MyBot profile is in profile.", calls[0][2])
+        self.assertIn("My Reply profile is in profile.", calls[0][2])
 
 
 if __name__ == "__main__":

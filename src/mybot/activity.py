@@ -202,7 +202,7 @@ def _read_keys() -> _Keys | None:
     except FileNotFoundError:
         return None
     if isinstance(data, dict) and _count(data.get("version"), _KEYS_VERSION + 1):
-        raise MybotError("The log key was written by a newer version of MyBot. Update MyBot.")
+        raise MybotError("The log key was written by a newer version of Reply. Update Reply.")
     try:
         anchor = data["anchor"]
         logs = data["logs"]
@@ -270,10 +270,10 @@ class LogState:
     def require_intact(self) -> None:
         if self.problems:
             raise LogDamaged(
-                "The consent and activity log failed its check, so MyBot has stopped:\n  - "
+                "The consent and activity log failed its check, so Reply has stopped:\n  - "
                 + "\n  - ".join(self.problems)
                 + "\nThe damaged log is kept. To start a new log and give new consent, run this "
-                "in your own terminal:\n  python -EP -m mybot consent grant"
+                "in your own terminal:\n  luna-app-reply consent grant"
             )
 
 
@@ -368,7 +368,7 @@ def _record_problem(state: LogState, line: bytes) -> str | None:
     if not isinstance(rec, dict):
         return "is not readable."
     if _count(rec.get("v"), ledger.RECORD_VERSION + 1):
-        raise MybotError("The log was written by a newer version of MyBot. Update MyBot.")
+        raise MybotError("The log was written by a newer version of Reply. Update Reply.")
     # Comparing the exact line also catches added fields, repeated names and changed spacing.
     if set(rec) != _RECORD_FIELDS or ledger.canonical_json(rec).encode("ascii") != line:
         return "was changed."
@@ -443,7 +443,7 @@ def _write_anchor(path: Path, state: LogState, *, create: bool = False) -> None:
 
 
 def set_anchor(text: str) -> Path:
-    """Start copying the latest position to a file outside MyBot's own folder."""
+    """Start copying the latest position to a file outside Reply's own folder."""
     try:
         path = Path(text).expanduser().absolute().resolve()
     except RuntimeError as exc:
@@ -462,7 +462,7 @@ def set_anchor(text: str) -> Path:
             positions, unreadable = read_anchor(path, state.log_id)
             if unreadable:
                 raise MybotError(
-                    f"{display(path)} holds something other than MyBot log positions. "
+                    f"{display(path)} holds something other than Reply log positions. "
                     "Choose a new file."
                 )
             problems = _anchor_problems(state, positions)
@@ -492,7 +492,7 @@ def _locked() -> Iterator[None]:
             stack.enter_context(filelock.locked(config.log_dir() / ".lock", timeout=LOCK_TIMEOUT_S))
         except TimeoutError as exc:
             raise MybotError(
-                "Another MyBot command is using the log. Nothing was logged. Try again."
+                "Another Reply command is using the log. Nothing was logged. Try again."
             ) from exc
         yield
 

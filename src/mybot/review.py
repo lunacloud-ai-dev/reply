@@ -26,14 +26,14 @@ from mybot.config import MybotError, display
 from mybot.terminal import Terminal
 
 _RESPONSIBILITY = (
-    "You are responsible for privacy compliance. MyBot's data reduction is only a helper and "
+    "You are responsible for privacy compliance. Reply's data reduction is only a helper and "
     "does not guarantee that all sensitive data is removed. Use any other tools or checks your "
     "company provides to make sure the data is safe."
 )
 _ASK_SEND = "Are you sure this data is safe to send? (yes / no / edit)"
 _ASK_STORE = "Are you sure this data is safe to store and to send later? (yes / no / edit)"
 _SELF_REDACTED = (
-    "MyBot has NOT masked anything, because you chose --self-redacted. "
+    "Reply has NOT masked anything, because you chose --self-redacted. "
     "Every name you left in the text will be sent."
 )
 
@@ -266,7 +266,7 @@ def framed(texts: list[tuple[str, str]], code: str) -> str:
     A text can hold a line that looks like one of these, but not with the code of this message.
     """
     blocks = [
-        f"--- MyBot {code}: text {number} of {len(texts)}, {source} ---\n{text}"
+        f"--- Reply {code}: text {number} of {len(texts)}, {source} ---\n{text}"
         for number, (source, text) in enumerate(texts, 1)
     ]
-    return "\n\n".join(blocks) + f"\n--- MyBot {code}: end ---"
+    return "\n\n".join(blocks) + f"\n--- Reply {code}: end ---"

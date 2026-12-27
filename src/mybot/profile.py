@@ -52,7 +52,7 @@ def create_profile(folder: Path) -> None:
     if folder.exists() and any(folder.iterdir()):
         raise MybotError(
             f"{display(folder)} already holds other files and no profile.json. "
-            "Choose an empty folder, a new one, or one that holds a MyBot profile."
+            "Choose an empty folder, a new one, or one that holds a Reply profile."
         )
     (folder / "examples").mkdir(parents=True, exist_ok=True)
     write_json(profile_file(folder), new_profile())
@@ -64,8 +64,8 @@ def load_profile(folder: Path) -> dict[str, Any]:
         return read_json_object(path)
     except (FileNotFoundError, NotADirectoryError) as exc:
         raise MybotError(
-            f"There is no MyBot profile in {display(folder)}. If you moved it, run:\n"
-            "  python -EP -m mybot init --profile NEW_FOLDER"
+            f"There is no Reply profile in {display(folder)}. If you moved it, run:\n"
+            "  luna-app-reply init --profile NEW_FOLDER"
         ) from exc
 
 
@@ -76,8 +76,8 @@ def _require_version(data: dict[str, Any]) -> None:
     assert isinstance(version, int)
     if version > SCHEMA_VERSION:
         raise MybotError(
-            f"This profile uses schema version {version}, but this MyBot supports version "
-            f"{SCHEMA_VERSION}. Update MyBot. Your profile has not been changed."
+            f"This profile uses schema version {version}, but this Reply supports version "
+            f"{SCHEMA_VERSION}. Update Reply. Your profile has not been changed."
         )
 
 
@@ -88,7 +88,7 @@ def data_sources(data: dict[str, Any]) -> list[str]:
     if not isinstance(items, list) or not items or _list_problems("data_sources", items):
         raise MybotError(
             "profile.json: data_sources is missing or not valid. Run:\n"
-            "  python -EP -m mybot profile check"
+            "  luna-app-reply profile check"
         )
     return [source for source in DATA_SOURCES if source in items]
 
@@ -99,8 +99,7 @@ def check_audience(data: dict[str, Any], audience: str) -> None:
     items = data.get("audiences")
     if not isinstance(items, list) or audience_problems(items):
         raise MybotError(
-            "profile.json: audiences is missing or not valid. Run:\n"
-            "  python -EP -m mybot profile check"
+            "profile.json: audiences is missing or not valid. Run:\n  luna-app-reply profile check"
         )
     if audience not in [item["id"] for item in items]:
         raise MybotError(

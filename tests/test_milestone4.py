@@ -192,7 +192,7 @@ class StoreTest(ExampleTest):
 
 # ---- every input path ------------------------------------------------------
 
-# The only functions in MyBot that may read outside text or a file, or fill the clipboard. A new
+# The only functions in Reply that may read outside text or a file, or fill the clipboard. A new
 # one fails the test below. If it takes text from the user, that text must become a Review.
 READERS = {
     "cli._read_input",  # The one way in for the user's text.
@@ -207,6 +207,7 @@ READERS = {
     "logview.export_zip",  # A buffer in memory.
     "terminal.open_terminal",  # The keyboard.
     "guard.run",  # Counts what it finds in a prompt, and gives the text to nothing else.
+    "launcher._write_script",  # Writes the command. It reads nothing.
     "name_model._open",  # The files of the name model, checked by their SHA-256.
     "name_model.install",  # Opens to write.
     "examples.near_duplicates",  # Text that is masked and approved already.
@@ -556,7 +557,7 @@ class WipeTest(ExampleTest):
         (folder / "profile.json").unlink()
         code, out = self.wipe()
         self.assertEqual(code, 0, out)
-        self.assertIn("There is no MyBot profile in ~", out)
+        self.assertIn("There is no Reply profile in ~", out)
         self.assertTrue((folder / "rules.md").exists())
 
     def test_links_are_not_followed(self) -> None:
