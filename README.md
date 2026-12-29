@@ -22,14 +22,15 @@ Reply never sends messages. Version 1 has no Outlook or Teams connector; you cop
 
 ## How to install
 
-There is no release yet. To try Reply, you need Python 3.11 or later and a copy of this repository:
+You need Python 3.11 or later. Download `reply-<version>.zip` from the [releases page](https://github.com/lunacloud-ai-dev/reply/releases) and unzip it where it can stay. The release notes give its SHA-256. Releases marked **pre-release** were not tried as a whole in a signed-in AI tool.
+
+To try the newest code instead, clone the repository:
 
 ```sh
 git clone https://github.com/lunacloud-ai-dev/reply.git
-cd reply
 ```
 
-Run these in your own terminal, in the folder of that copy.
+Run these in your own terminal, in the folder that you unzipped or cloned.
 
 1. Install the Python package. If you tried this tool when it was MyBot, first run `python -m pip uninstall lunacloud-mybot`, and uninstall its plugin, extension or skills in your AI tool. Your data stays.
 
@@ -87,7 +88,7 @@ Run these in your own terminal, in the folder of that copy.
 
 4. Follow [How to use](#how-to-use).
 
-> **Warning:** Install only from your copy of this repository. This package is named `luna-app-reply` and is not on PyPI. The names `reply` and `mybot` there belong to different, unrelated packages.
+> **Warning:** Install only from a release of this repository, or from your copy of it. This package is named `luna-app-reply` and is not on PyPI. The names `reply` and `mybot` there belong to different, unrelated packages.
 
 ### Microsoft 365 Copilot
 
@@ -395,7 +396,7 @@ Then update the part for your AI tool. Your data in `~/.mybot/` stays.
 
 ## Known issues and limitations
 
-- There is no release yet.
+- The first releases are pre-releases. Nobody has used Reply with real messages yet.
 - Masking can miss names and other data. Read the text before you type `yes`.
 - Only Claude Code is supported. The other AI tools are experimental.
 - Reply is not proof against prompt injection.
@@ -466,7 +467,7 @@ The plan builds on these, but they are not yet confirmed and may change.
 
 ## Roadmap
 
-All nine milestones are built. Only Claude Code was tried signed in, and some questions, such as a legal review, still need an answer before a release.
+All nine milestones are built. Only Claude Code was tried signed in, and some questions, such as a legal review, are still open.
 
 1. Config, folders and profile schema (built)
 2. Consent and activity log (built)

@@ -77,7 +77,7 @@
 <main class="page-main">
   <section class="hero" aria-labelledby="main-content">
     <div class="hero-copy">
-      <p class="status-pill"><span class="tag tag-planned">Planned</span> In early development. Reply supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only, so Reply is not ready for real work.</p>
+      <p class="status-pill"><span class="tag tag-planned">Planned</span> In early development. Reply supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are experimental: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only, so Reply is not ready for real work. It is available as a <a href="https://github.com/lunacloud-ai-dev/reply/releases">pre-release</a>.</p>
       <h1 id="main-content" tabindex="-1">Replies in your style.<br><span>You send them.</span></h1>
       <p class="lead">Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.</p>
       <div class="callout-warn notice">
@@ -120,17 +120,17 @@
     <p class="planned-line">Items marked “Built” exist in the code. The others are planned, and some details are assumptions that are not confirmed yet.</p>
     <ul class="tool-grid" role="list">
       <li class="tool-card"><h3>Drafts in your style</h3><p>It takes your tone from your own past replies, grouped by audience. A reply to your manager should differ from one to a friend.</p><span class="tag">Built, tried with invented data</span></li>
-      <li class="tool-card"><h3>Masking on your computer</h3><p>A local command replaces the names on your list, phone numbers, addresses and other sensitive items with placeholders before you paste. It is a helper and can miss names.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>A check before every send</h3><p>You see the exact text and type <code>yes</code>. Anything else copies nothing. Reply removes invisible characters and points out lines that look like instructions for the AI tool. This step cannot be turned off.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>Names put back locally</h3><p>A second local command restores the real names in the draft and lists the spots you should check. It asks first if a name belongs to another message.</p><span class="tag">Built, not released</span></li>
+      <li class="tool-card"><h3>Masking on your computer</h3><p>A local command replaces the names on your list, phone numbers, addresses and other sensitive items with placeholders before you paste. It is a helper and can miss names.</p><span class="tag">Pre-release</span></li>
+      <li class="tool-card"><h3>A check before every send</h3><p>You see the exact text and type <code>yes</code>. Anything else copies nothing. Reply removes invisible characters and points out lines that look like instructions for the AI tool. This step cannot be turned off.</p><span class="tag">Pre-release</span></li>
+      <li class="tool-card"><h3>Names put back locally</h3><p>A second local command restores the real names in the draft and lists the spots you should check. It asks first if a name belongs to another message.</p><span class="tag">Pre-release</span></li>
       <li class="tool-card"><h3>Gaps marked, not guessed</h3><p>When your sources do not answer a question, the draft shows <code>[CONFIRM: ...]</code> where the fact is missing.</p><span class="tag">Built, tried with invented data</span></li>
       <li class="tool-card"><h3>Red lines</h3><p>On topics you mark as off limits, such as pricing or HR, you get a summary instead of a drafted position.</p><span class="tag">Built, tried with invented data</span></li>
-      <li class="tool-card"><h3>Consent and activity log</h3><p>A local log records what you approved and when. It holds only metadata, never message text or names.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>Learning from your edits</h3><p>A local command saves your final version as a new masked example, after you have seen it and typed <code>yes</code>. Later drafts will be able to use it.</p><span class="tag">Built, not released</span></li>
+      <li class="tool-card"><h3>Consent and activity log</h3><p>A local log records what you approved and when. It holds only metadata, never message text or names.</p><span class="tag">Pre-release</span></li>
+      <li class="tool-card"><h3>Learning from your edits</h3><p>A local command saves your final version as a new masked example, after you have seen it and typed <code>yes</code>. Later drafts will be able to use it.</p><span class="tag">Pre-release</span></li>
       <li class="tool-card"><h3>Your approved AI tool</h3><p>Claude Code is supported. Skills for Gemini CLI and GitHub Copilot in VS Code are experimental, and share the same profile. So is Microsoft 365 Copilot, where you upload a masked copy of the profile to your own agent.</p><span class="tag">Claude Code tried, others experimental</span></li>
       <li class="tool-card"><h3>English and Turkish first</h3><p>These are the first two planned languages. Turkish personal names are hard to detect, so there is an optional language model that finds them on your computer. Your own mask-word list still matters.</p><span class="tag tag-planned">Planned</span></li>
-      <li class="tool-card"><h3>Your profile, your folder</h3><p>Your profile lives in a folder you can see, move or wipe. Plugin updates never change or delete it.</p><span class="tag">Built, not released</span></li>
-      <li class="tool-card"><h3>Optional paste guard</h3><p>A hook, off by default, blocks a prompt that contains one of your mask words, a secret, an email address, or a phone, card, IBAN or Turkish ID number. It targets one mistake: pasting the original text. It works in Claude Code and Gemini CLI, not in GitHub Copilot or Microsoft 365 Copilot.</p><span class="tag">Built, not released</span></li>
+      <li class="tool-card"><h3>Your profile, your folder</h3><p>Your profile lives in a folder you can see, move or wipe. Plugin updates never change or delete it.</p><span class="tag">Pre-release</span></li>
+      <li class="tool-card"><h3>Optional paste guard</h3><p>A hook, off by default, blocks a prompt that contains one of your mask words, a secret, an email address, or a phone, card, IBAN or Turkish ID number. It targets one mistake: pasting the original text. It works in Claude Code and Gemini CLI, not in GitHub Copilot or Microsoft 365 Copilot.</p><span class="tag">Pre-release</span></li>
     </ul>
   </section>
 
@@ -223,11 +223,9 @@
     </section>
 
     <section id="install" tabindex="-1" class="doc-section install-section">
-      <h2>Install <span class="tag tag-planned">Planned</span></h2>
-      <p><strong>There is no release to install yet.</strong> The Python package and the parts for Claude Code, Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot exist, but they are not released as packages. Reply was first called MyBot, so its data folder is still <code>~/.mybot</code>.</p>
-      <p>The source code is public. To try Reply early, get a copy and follow the <a href="https://github.com/lunacloud-ai-dev/reply#how-to-install">installation steps in the README</a>. It is not ready for real work.</p>
-      <pre><code>git clone https://github.com/lunacloud-ai-dev/reply.git
-cd reply</code></pre>
+      <h2>Install <span class="tag">Pre-release</span></h2>
+      <p>Download <code>reply-&lt;version&gt;.zip</code> from the <a href="https://github.com/lunacloud-ai-dev/reply/releases">releases page</a>, unzip it where it can stay, and follow the <a href="https://github.com/lunacloud-ai-dev/reply#how-to-install">installation steps in the README</a>. Reply was first called MyBot, so its data folder is still <code>~/.mybot</code>.</p>
+      <p><strong>It is not ready for real work.</strong> Nobody has used Reply with real messages yet, and it was not tried in a signed-in AI tool since it was renamed.</p>
       <div class="callout-warn"><p><strong>Reply is not on PyPI.</strong> The names <code>reply</code> and <code>mybot</code> there belong to different, unrelated packages.</p></div>
       <h3>What the plan requires</h3>
       <ul>
@@ -241,7 +239,7 @@ cd reply</code></pre>
 
     <section id="commands" tabindex="-1" class="doc-section">
       <h2>Commands <span class="tag tag-planned">Planned</span></h2>
-      <p>All of these exist in the source code, but there is no release yet. “You only” means that the AI tool must never run the command, either because it handles real names or because the decision is yours.</p>
+      <p>All of these are in the pre-release. “You only” means that the AI tool must never run the command, either because it handles real names or because the decision is yours.</p>
       <div class="table-wrap" role="region" aria-label="Planned commands" tabindex="0">
         <table role="table" class="commands-table">
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">What it will do</th><th scope="col" role="columnheader">Who will run it</th></tr></thead>
@@ -301,7 +299,7 @@ cd reply</code></pre>
         <li class="roadmap-item"><h3>5. Setup and draft skills in Claude Code <span class="tag">Built, tried with invented data</span></h3><p>A new user can go from install to a first draft. This was tried in Claude Code on Linux with invented messages: all 16 test cases passed, one of them only after a correction. Answers of a model vary, so a later run can differ.</p></li>
         <li class="roadmap-item"><h3>6. Gemini CLI and Copilot wrappers <span class="tag">Experimental, not tested signed in</span></h3><p>The same profile works in both. The prompts each tool shows are documented.</p></li>
         <li class="roadmap-item"><h3>7. No-Python mode <span class="tag">Built, tried with invented data</span></h3><p>For companies that block Python. It needs explicit confirmation, and every draft must show that data reduction is off. Tried in Claude Code only.</p></li>
-        <li class="roadmap-item"><h3>8. Paste guard <span class="tag">Built, not released</span></h3><p>A prompt with a mask word is blocked in Claude Code and Gemini CLI. If the guard cannot check, it blocks too. It is not tested on Windows and macOS yet.</p></li>
+        <li class="roadmap-item"><h3>8. Paste guard <span class="tag">Pre-release</span></h3><p>A prompt with a mask word is blocked in Claude Code and Gemini CLI. If the guard cannot check, it blocks too. It is not tested on Windows and macOS yet.</p></li>
         <li class="roadmap-item"><h3>9. Microsoft 365 Copilot version <span class="tag">Experimental, not tested signed in</span></h3><p>Setup in the terminal, instructions for an agent, and an exported, masked profile for upload.</p></li>
       </ol>
     </section>
