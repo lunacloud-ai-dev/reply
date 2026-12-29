@@ -1,17 +1,47 @@
-__pycache__/
-*.py[cod]
-.venv/
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output
 build/
 dist/
+_site/
+
+# Python
+__pycache__/
+*.py[cod]
 *.egg-info/
+.venv/
+venv/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.coverage
+
+# Node
+node_modules/
+
+# Java
+target/
+*.class
+
+# Local-only files (editor, OS, Claude Code personal settings)
+.claude/settings.local.json
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Reply
 # User data must never be committed
 .mybot/
 private/
 mask-words.json
 mappings/
-
 # The specification and decision record are kept outside this public repository.
 private_docs/

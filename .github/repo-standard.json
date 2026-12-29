@@ -47,10 +47,7 @@
     }
   ],
   "managed_exceptions": {
-    ".github/workflows/ci.yml": "OS and Python matrix; no site check while docs/index.html has inline script and style",
-    ".github/workflows/pages.yml": "publishes only docs/index.html and docs/logo.svg",
-    ".github/workflows/codeql.yml": "CodeQL runs through default setup",
-    ".github/scripts/codeql_plan.py": "only used by codeql.yml"
+    ".github/workflows/ci.yml": "OS and Python matrix"
   },
   "secret_exceptions": {}
 }

@@ -13,6 +13,10 @@ updates:
         patterns: ["*"]
   - package-ecosystem: pip
     directory: /requirements
+    # pyproject.toml allows tokenizers below 1. Raise that limit by hand, after a test.
+    ignore:
+      - dependency-name: tokenizers
+        versions: [">=1"]
     schedule:
       interval: weekly
     commit-message:

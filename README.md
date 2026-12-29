@@ -370,6 +370,38 @@ Every command is written `luna-app-reply <command>`, or `python -EP -m luna_app_
 | `export --tool m365` | Mask your profile, show it, and write it for upload to Microsoft 365 Copilot | **User only** |
 | `wipe` | Delete user data after typed confirmation; keep the log, its key and any anchor setting | **User only** |
 
+## Upgrade
+
+In your copy of this repository:
+
+```sh
+git pull
+python -m pip install .
+```
+
+Then update the part for your AI tool. Your data in `~/.mybot/` stays.
+
+- **Claude Code:** `claude plugin marketplace update lunacloud-reply`, then `claude plugin update reply@lunacloud-reply`, and restart Claude Code.
+- **Gemini CLI:** `gemini extensions update reply`.
+- **GitHub Copilot in VS Code:** copy the two skill folders again, as in [How to install](#how-to-install).
+
+## Uninstall
+
+1. If you use the [paste guard](#paste-guard-optional), turn it off first.
+2. If you also want to delete your data, run `luna-app-reply wipe`. See [Deleting your data](#deleting-your-data).
+3. Run `luna-app-reply command remove`, or on Windows `python -EP -m luna_app_reply command remove`.
+4. Run `python -m pip uninstall luna-app-reply`.
+5. Remove the part for your AI tool. In Claude Code, run `claude plugin uninstall reply@lunacloud-reply`. In Gemini CLI, run `gemini extensions uninstall reply`. For GitHub Copilot, delete the two skill folders.
+
+## Known issues and limitations
+
+- There is no release yet.
+- Masking can miss names and other data. Read the text before you type `yes`.
+- Only Claude Code is supported. The other AI tools are experimental.
+- Reply is not proof against prompt injection.
+
+See [Privacy and limits](#privacy-and-limits) and [SECURITY.md](SECURITY.md).
+
 ## Privacy and limits
 
 - **What your AI tool receives:** Reply itself makes no network calls at run time (assumption A5). Only `names install` uses the network, to download the optional model. Your AI tool receives the masked text, your profile and your examples.
