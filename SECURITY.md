@@ -18,4 +18,4 @@ your operating system, your AI tool, the steps, and what an attacker gains.
 ## Known limits
 
 Masking is a helper. It can miss names and other data, so check the text before you type "yes".
-Reply is not proof against prompt injection. Releases are not published yet.
+Reply is not proof against prompt injection. Fixes go into the next release; older releases are not updated.

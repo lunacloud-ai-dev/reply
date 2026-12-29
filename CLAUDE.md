@@ -16,7 +16,7 @@ Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in 
 - Open in milestone 8: the guard works in Claude Code and Gemini CLI only, because GitHub Copilot cannot block a prompt (spec section 8). It was tried on Linux, not on Windows or macOS.
 - Open in milestone 9: no agent was made in a real Microsoft 365 account. The limits come from Microsoft's documentation (spec section 10).
 - A security review on 2026-12-22 led to one pull request with fixes for all its findings. Its tests are in `tests/test_security.py`. Reply is not proof against prompt injection, and no text may say so.
-- Before a release: the open questions in spec section 15, and a trial by a real user. An experimental tool needs a signed-in trial before it is called supported.
+- The first release, 0.1.0, is a pre-release that the owner asked for on 2026-12-29. Before a full release: the open questions in spec section 15, and a trial by a real user. An experimental tool needs a signed-in trial before it is called supported.
 - The product owner changed the name from MyBot to Reply, and the command to `luna-app-reply`, on 2026-12-27 (ADR decisions 90 to 94).
 - Work on one milestone at a time. Stop for review after each.
 - Update this section when a milestone is approved.
@@ -74,7 +74,7 @@ python scripts/eval_drafts.py              # drafts with a real model; costs mon
 bash scripts/check.sh                      # lint, types and tests, as CI and the Stop hook run them
 ```
 
-GitHub Actions runs the same checks on every pull request and on `main`; the tests run on Windows, macOS and Linux. `validate` is the job that sums them up. The repository follows `lunacloud-repo-template`: change its managed files (guard scripts, `release.yml`, the ruleset) there, and list each difference with its reason in `.github/repo-standard.json`. CI also runs the guards in `.github/scripts/`. Pull request titles use Conventional Commits, and user-visible changes go under "Unreleased" in `CHANGELOG.md`. A release happens only if `scripts/build-release.sh` exists; do not add it unasked.
+GitHub Actions runs the same checks on every pull request and on `main`; the tests run on Windows, macOS and Linux. `validate` is the job that sums them up. The repository follows `lunacloud-repo-template`: change its managed files (guard scripts, `release.yml`, the ruleset) there, and list each difference with its reason in `.github/repo-standard.json`. CI also runs the guards in `.github/scripts/`. Pull request titles use Conventional Commits, and user-visible changes go under "Unreleased" in `CHANGELOG.md`. Every merge to `main` publishes a release, built by `scripts/build-release.sh`; put `[skip release]` in the merge commit message to skip it.
 
 ## Definition of done
 
