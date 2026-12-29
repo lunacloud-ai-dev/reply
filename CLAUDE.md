@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in each user's own style. The user reviews and sends every message. It is mostly prompts (skills), with a small Python layer for masking, consent and logging.
 
-**Full specification: [private_docs/build-spec.md](private_docs/build-spec.md).** Read it before the first change in a session. If it conflicts with this file, stop and ask.
+**The full specification (`build-spec.md`) and the architecture decision record are not in this repository.** The owner keeps them privately. Ask for the specification before the first change in a session. If it conflicts with this file, stop and ask. "Spec section" and "ADR decision" below refer to these documents.
 
 ## Current state
 
@@ -24,9 +24,8 @@ Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in 
 ## Documents
 
 - `docs/` holds the project page (`docs/index.html`). It is written to be published with GitHub Pages, so treat everything in it as public.
-- `private_docs/` holds the architecture decision record (`adr-001-mybot-architecture.md`) and the specification (`build-spec.md`). Never publish it, and never link to it from the README or the project page.
-- The folder name protects nothing by itself. Do not make this repository public while `private_docs/` is in it or anywhere in its git history. Ask the owner first.
-- Update the README, the project page and the spec together, so they never disagree.
+- This repository is public. Never commit the specification or the architecture decision record, or quote them in code, commits, issues or pull requests.
+- Update the README, the project page and the owner's copy of the spec together, so they never disagree.
 
 ## Rules that must never be broken
 

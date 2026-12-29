@@ -12,3 +12,6 @@ dist/
 private/
 mask-words.json
 mappings/
+
+# The specification and decision record are kept outside this public repository.
+private_docs/
