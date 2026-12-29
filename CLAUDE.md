@@ -24,8 +24,8 @@ Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in 
 ## Documents
 
 - `docs/` holds the project page (`docs/index.html`). It is written to be published with GitHub Pages, so treat everything in it as public.
-- `private_docs/` holds the architecture decision record (`adr-001-mybot-architecture.md`) and the specification (`build-spec.md`). Never publish it, and never link to it from the README or the project page.
-- The folder name protects nothing by itself. Do not make this repository public while `private_docs/` is in it or anywhere in its git history. Ask the owner first.
+- `private_docs/` holds the architecture decision record (`adr-001-mybot-architecture.md`) and the specification (`build-spec.md`). Never publish it to the project page, and never link to it from the README or the project page.
+- The repository is public (seen on 2026-12-29), so everyone can read `private_docs/`, the git history and pull requests. Never write anything secret or personal there. Whether `private_docs/` stays is the owner's decision.
 - Update the README, the project page and the spec together, so they never disagree.
 
 ## Rules that must never be broken
@@ -43,7 +43,7 @@ Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in 
 
 - Never run `mask`, `restore`, `add-example`, `learn` or `export` on real user data, and never read `~/.mybot/`. In tests, use a temporary home folder and invented data.
 - Never put real names, emails or company data in code, tests, commits or issues.
-- Ask the owner before pushing, making the repository public, publishing a release or adding a dependency.
+- Ask the owner before pushing, changing who can see the repository, publishing a release or adding a dependency.
 - A new way to read text must go through `_read_parts` and `review.Review`. `InputPathTest` in `tests/test_milestone4.py` runs every command and fails if one does not.
 - Do not weaken a test or a rule above to make something pass. Report it instead.
 
@@ -60,7 +60,7 @@ Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in 
 - Skills, and the instructions for Microsoft 365 Copilot, have one source copy in `skills/`. Run `python scripts/build_wrappers.py` after a change; never edit `wrappers/` or `.claude-plugin/` by hand.
 - A new command that only the user may run has "User only" in its help text, and goes into `USER_ONLY` in that script and into both skills.
 - Check the vendor's current documentation before writing or changing a wrapper.
-- Write the product name as "Reply" in text and messages. It is also an ordinary word, so write "the tool Reply" where a reader or a model could take it for a verb or for an answer. The package is `luna-app-reply`, the module `luna_app_reply`, and the plugins and skills are `reply`, `reply-setup`, `reply-draft` and `reply-paste-guard`. Only the repository, the page address, the data folder `~/.mybot` and the names of its files keep `mybot`, so existing data keeps working.
+- Write the product name as "Reply" in text and messages. It is also an ordinary word, so write "the tool Reply" where a reader or a model could take it for a verb or for an answer. The package is `luna-app-reply`, the module `luna_app_reply`, and the plugins and skills are `reply`, `reply-setup`, `reply-draft` and `reply-paste-guard`. The repository is `lunacloud-ai-dev/reply` and the page is `https://lunacloud-ai-dev.github.io/reply/`. Only the data folder `~/.mybot` and the names of its files keep `mybot`, so existing data keeps working.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
 
 ## Commands

@@ -2,7 +2,7 @@
 
 Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in your own style, using your examples and sources. You review and send every message.
 
-Its first name was MyBot. The repository, your data folder `~/.mybot` and the file you export from it still have `mybot` in their names. In this text, "Reply" with a capital letter is the tool.
+Its first name was MyBot. Your data folder `~/.mybot` and the file you export from it still have `mybot` in their names. In this text, "Reply" with a capital letter is the tool.
 
 **Status:** Early development. Reply supports Claude Code. The parts for Gemini CLI, GitHub Copilot in VS Code and Microsoft 365 Copilot are **experimental**: they were never tried in a signed-in tool. In Claude Code, setup and drafting were tried on Linux with invented messages only ([results](#what-was-tried)). Nobody has used Reply for real messages yet, so it is not ready for real work.
 
@@ -22,7 +22,14 @@ Reply never sends messages. Version 1 has no Outlook or Teams connector; you cop
 
 ## How to install
 
-There is no release yet. To try Reply, you need Python 3.11 or later and a copy of this repository. Run these in your own terminal, in the folder of that copy.
+There is no release yet. To try Reply, you need Python 3.11 or later and a copy of this repository:
+
+```sh
+git clone https://github.com/lunacloud-ai-dev/reply.git
+cd reply
+```
+
+Run these in your own terminal, in the folder of that copy.
 
 1. Install the Python package. If you tried this tool when it was MyBot, first run `python -m pip uninstall lunacloud-mybot`, and uninstall its plugin, extension or skills in your AI tool. Your data stays.
 
@@ -452,7 +459,7 @@ Answers of a model vary, so a later run can differ.
 
 ## Documents
 
-- [Project page](https://lunacloud-ai-dev.github.io/mybot/), published from [docs/](docs/)
+- [Project page](https://lunacloud-ai-dev.github.io/reply/), published from [docs/](docs/)
 - [skills/](skills/): the one source copy of the skills. `python scripts/build_wrappers.py` builds [wrappers/](wrappers/) from it.
 - [scripts/eval_drafts.py](scripts/eval_drafts.py): drafts replies to invented messages with a real model, and checks them. It uses your own Claude account.
 - [CLAUDE.md](CLAUDE.md): rules for working on this repository with Claude Code
