@@ -1,0 +1,81 @@
+name: CodeQL
+
+# Follows the repository's visibility, checked on every run:
+#   public  -> runs, including at the moment a private repo is made public
+#   private -> skipped (GitHub needs a paid Code Security license there)
+# Override with "codeql" in .github/repo-standard.json: "auto" (default), "on" or "off".
+# Use this or CodeQL "default setup" in the repo settings, not both.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  public:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read repository visibility
+        id: visibility
+        shell: bash
+        env:
+          EVENT_PRIVATE: ${{ github.event.repository.private }}
+          GH_TOKEN: ${{ github.event_name != 'pull_request' && github.token || '' }}
+        run: |
+          if [ -n "$EVENT_PRIVATE" ]; then
+            echo "private=$EVENT_PRIVATE" >> "$GITHUB_OUTPUT"
+          else
+            echo "private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Decide whether to run, and for which languages
+        id: plan
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REPO_PRIVATE: ${{ steps.visibility.outputs.private }}
+        run: |
+          python3 -I .github/scripts/codeql_plan.py . "$REPO_PRIVATE" --event "$EVENT_NAME" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+
+  analyze:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    name: analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+      security-events: write # upload results
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # github/codeql-action@v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build }}
+      - if: matrix.build == 'autobuild'
+        uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # github/codeql-action@v4.39.7
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # github/codeql-action@v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
