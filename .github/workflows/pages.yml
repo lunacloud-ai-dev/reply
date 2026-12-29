@@ -1,6 +1,6 @@
 # Publish the project page to GitHub Pages: only docs/index.html and docs/logo.svg.
 # GitHub's own branch build does not start when an app merges a pull request. This does.
-# private_docs/ is never published.
+# Only docs/ is published.
 name: pages
 
 on:
