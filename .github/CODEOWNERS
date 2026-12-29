@@ -1,0 +1,9 @@
+# Owners are requested as reviewers on changes to these paths. No approval is required
+# (solo flow; the standard lives in lunacloud-repo-template).
+.github/          @emrekaplan
+.claude/          @emrekaplan
+scripts/          @emrekaplan
+skills/           @emrekaplan
+tools/            @emrekaplan
+docs/             @emrekaplan
+CLAUDE.md         @emrekaplan

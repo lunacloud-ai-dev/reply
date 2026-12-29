@@ -1,0 +1,56 @@
+{
+  "is_template": false,
+  "codeql": "auto",
+  "codeql_languages": [],
+  "extra_top_level": {
+    ".claude-plugin": "Claude Code marketplace file, made by scripts/build_wrappers.py",
+    "requirements": "locked versions with hashes that users and CI install from",
+    "wrappers": "files for each AI tool, made by scripts/build_wrappers.py"
+  },
+  "extra_hosts": {
+    "learn.microsoft.com": "documentation link in the Microsoft 365 Copilot export; no request",
+    "huggingface.co": "`names install`, run once by the user, downloads the name model",
+    "code.claude.com": "documentation links in the wrapper builder; no request",
+    "geminicli.com": "documentation links in the wrapper builder; no request",
+    "hooks": "Slack webhook detection pattern in the vendored secrets.py; not a connection"
+  },
+  "redflag_exceptions": [
+    {
+      "path": "src/luna_app_reply/cli.py",
+      "rule": "unsafe-call",
+      "reason": "getattr() over the fixed names tool, provider and model"
+    },
+    {
+      "path": "src/luna_app_reply/launcher.py",
+      "rule": "dynamic-code",
+      "reason": "imports pip's script maker by a fixed name"
+    },
+    {
+      "path": "src/luna_app_reply/name_model.py",
+      "rule": "dynamic-code",
+      "reason": "imports the optional onnxruntime and tokenizers by fixed names"
+    },
+    {
+      "path": "src/luna_app_reply/terminal.py",
+      "rule": "ctypes",
+      "reason": "turns on colour codes in older Windows consoles"
+    },
+    {
+      "path": "src/luna_app_reply/vendor/promptsuite/clipboard.py",
+      "rule": "ctypes",
+      "reason": "Windows clipboard calls; no third-party package"
+    },
+    {
+      "path": "src/luna_app_reply/vendor/promptsuite/clipboard.py",
+      "rule": "subprocess-string",
+      "reason": "false positive: the command is a list held in a variable"
+    }
+  ],
+  "managed_exceptions": {
+    ".github/workflows/ci.yml": "OS and Python matrix; no site check while docs/index.html has inline script and style",
+    ".github/workflows/pages.yml": "publishes only docs/index.html and docs/logo.svg",
+    ".github/workflows/codeql.yml": "CodeQL runs through default setup",
+    ".github/scripts/codeql_plan.py": "only used by codeql.yml"
+  },
+  "secret_exceptions": {}
+}

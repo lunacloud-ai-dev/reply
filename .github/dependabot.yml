@@ -1,0 +1,19 @@
+# Weekly update PRs for pinned GitHub Actions and the locked requirements. Every update PR runs the
+# full CI, including the workflow guard (SHA pins). See requirements/README.md for the lock files.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

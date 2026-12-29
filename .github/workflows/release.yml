@@ -1,0 +1,50 @@
+name: Release
+
+# Reusable: called by ci.yml after `validate` (publish) or on pull requests (dry run).
+# Opt in by adding scripts/build-release.sh; without it this workflow does nothing.
+#   bash scripts/build-release.sh <version> <folder>   # fills <folder>; it becomes the zip
+# The release carries exactly one asset, <repo>-<version>.zip.
+# Version: commit titles since the last vX.Y.Z tag, typed by next-bump.sh. First release: 0.1.0.
+# Permissions come from the calling job.
+on:
+  workflow_call:
+    inputs:
+      publish:
+        description: Create the tag and GitHub Release
+        type: boolean
+        default: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # tags and the commits since the last release
+      - name: Work out the next version
+        id: plan
+        shell: bash # with pipefail, so a failing plan is not hidden by tee
+        run: bash .github/scripts/plan-release.sh | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # actions/setup-python@v7.1.0
+        if: steps.plan.outputs.skip != 'true'
+        with:
+          python-version: "3.13"
+      - name: Build the zip
+        if: steps.plan.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: bash .github/scripts/pack-release.sh "${GITHUB_REPOSITORY#*/}" "$VERSION" "$RUNNER_TEMP/release"
+      - name: Publish GitHub Release
+        if: steps.plan.outputs.skip != 'true' && inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        # The zip is the only asset. GitHub adds its own "Source code" links; they cannot be removed.
+        run: |
+          zip="$RUNNER_TEMP/release/${GITHUB_REPOSITORY#*/}-$VERSION.zip"
+          sum=$(sha256sum "$zip" | cut -d' ' -f1)
+          gh release create "v$VERSION" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "v$VERSION" --generate-notes --latest \
+            --notes "Download \`$(basename "$zip")\`. SHA-256: \`$sum\`"
