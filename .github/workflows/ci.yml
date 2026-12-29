@@ -1,18 +1,53 @@
-# macOS minutes cost about ten times as much as Linux minutes, so macOS runs once.
-name: ci
+name: CI
 
+# One pipeline for pull requests and main:
+#   guards / test / lint / release-dry-run -> validate -> release
+# `validate` is the single required status check for main (.github/rulesets/main.json).
+# It follows lunacloud-repo-template; the differences are listed in .github/repo-standard.json.
 on:
   pull_request:
+  push:
+    branches: [main]
+  merge_group:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Pull requests: newest push wins. Main: runs queue, so two merges never race for a tag.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the secret scan reads the history
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Structure (required files, top-level folders, no template leftovers)
+        env:
+          REPO_IS_PRIVATE: ${{ github.event.repository.private }}
+        run: python3 -I .github/scripts/check_structure.py .
+      - name: Workflow guard (SHA pins, permissions, persist-credentials)
+        run: python3 -I .github/scripts/check_workflows.py .github/workflows
+      - name: Red-flag scan (Python in src/, scripts/, tools/, skills/)
+        run: python3 -I .github/scripts/redflag_scan.py .
+      - name: Secret scan (tracked files and git history)
+        run: python3 -I .github/scripts/secret_scan.py . --history
+      - name: Guard tests
+        run: |
+          python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
+          bash .github/scripts/test-next-bump.sh
+          bash .github/scripts/test-plan-release.sh
+
+  # macOS minutes cost about ten times as much as Linux minutes, so macOS runs once.
   test:
     name: test (${{ matrix.os }}, ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
@@ -50,6 +85,48 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install --require-hashes -r requirements/build.txt -r requirements/dev.txt
       - run: python -m pip install --no-build-isolation --no-deps .
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: mypy
+      - name: Project checks (lint, format, types, tests)
+        run: bash scripts/check.sh
+
+  release-dry-run:
+    if: github.event_name != 'push'
+    uses: ./.github/workflows/release.yml
+    with:
+      publish: false
+
+  # The gate. Fails if a job failed or was cancelled, and outside pull requests also if one
+  # was skipped (the dry run is skipped on main by design).
+  validate:
+    needs: [guards, test, lint, release-dry-run]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check validation results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          STRICT: ${{ github.event_name != 'pull_request' }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$RESULTS" | jq -r --argjson strict "$STRICT" '
+            to_entries[]
+            | select(.value.result != "success")
+            | select(.value.result != "skipped" or ($strict and .key != "release-dry-run"))
+            | .key')
+          if [ -n "$bad" ]; then
+            echo "::error::validation did not pass: $(echo $bad)"
+            exit 1
+          fi
+
+  release:
+    needs: validate
+    if: >-
+      !cancelled()
+      && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.validate.result == 'success'
+      && !contains(github.event.head_commit.message, '[skip release]')
+    permissions:
+      contents: write # tag + GitHub Release
+    uses: ./.github/workflows/release.yml
+    with:
+      publish: true

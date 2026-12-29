@@ -72,9 +72,10 @@ ruff check . && ruff format --check .      # lint
 mypy                                       # types
 python scripts/build_wrappers.py           # wrappers, after changing skills/ or the version
 python scripts/eval_drafts.py              # drafts with a real model; costs money, ask first
+bash scripts/check.sh                      # lint, types and tests, as CI and the Stop hook run them
 ```
 
-GitHub Actions runs the same checks on every pull request, on Windows, macOS and Linux.
+GitHub Actions runs the same checks on every pull request and on `main`; the tests run on Windows, macOS and Linux. `validate` is the job that sums them up. The repository follows `lunacloud-repo-template`: change its managed files (guard scripts, `release.yml`, the ruleset) there, and list each difference with its reason in `.github/repo-standard.json`. CI also runs the guards in `.github/scripts/`. Pull request titles use Conventional Commits, and user-visible changes go under "Unreleased" in `CHANGELOG.md`. A release happens only if `scripts/build-release.sh` exists; do not add it unasked.
 
 ## Definition of done
 
