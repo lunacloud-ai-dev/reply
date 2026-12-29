@@ -60,7 +60,7 @@ Reply is a tool that drafts replies to email and chat messages (e.g., Teams) in 
 - Skills, and the instructions for Microsoft 365 Copilot, have one source copy in `skills/`. Run `python scripts/build_wrappers.py` after a change; never edit `wrappers/` or `.claude-plugin/` by hand.
 - A new command that only the user may run has "User only" in its help text, and goes into `USER_ONLY` in that script and into both skills.
 - Check the vendor's current documentation before writing or changing a wrapper.
-- Write the product name as "Reply" in text and messages. It is also an ordinary word, so write "the tool Reply" where a reader or a model could take it for a verb or for an answer. The package is `luna-app-reply`, the module `luna_app_reply`, and the plugins and skills are `reply`, `reply-setup`, `reply-draft` and `reply-paste-guard`. Only the repository, the page address, the data folder `~/.mybot` and the names of its files keep `mybot`, so existing data keeps working.
+- Write the product name as "Reply" in text and messages. It is also an ordinary word, so write "the tool Reply" where a reader or a model could take it for a verb or for an answer. The package is `luna-app-reply`, the module `luna_app_reply`, and the plugins and skills are `reply`, `reply-setup`, `reply-draft` and `reply-paste-guard`. The repository is `lunacloud-ai-dev/reply` and the page is `https://lunacloud-ai-dev.github.io/reply/`. Only the data folder `~/.mybot` and the names of its files keep `mybot`, so existing data keeps working.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`).
 
 ## Commands

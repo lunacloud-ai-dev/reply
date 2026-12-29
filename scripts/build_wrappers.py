@@ -196,7 +196,7 @@ def _claude_guard() -> Files:
                 "version": version(),
                 "description": GUARD_DESCRIPTION,
                 "author": {"name": "lunacloud"},
-                "homepage": "https://lunacloud-ai-dev.github.io/mybot/",
+                "homepage": "https://lunacloud-ai-dev.github.io/reply/",
                 "license": "MIT",
                 "userConfig": {"python": python},
             }
@@ -239,7 +239,7 @@ def claude() -> Files:
                 "version": version(),
                 "description": DESCRIPTION,
                 "author": owner,
-                "homepage": "https://lunacloud-ai-dev.github.io/mybot/",
+                "homepage": "https://lunacloud-ai-dev.github.io/reply/",
                 "license": "MIT",
             }
         ),
